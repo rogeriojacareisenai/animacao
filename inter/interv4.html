@@ -1,0 +1,3540 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animador de Bitmaps - Variantes por Keyframe, Pivô, Editor Pixel e Timeline</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #eef1f6;
+            margin: 0;
+            padding: 12px;
+            color: #222;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .topbar {
+            background: #fff;
+            padding: 8px 14px;
+            border-radius: 6px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-shrink: 0;
+        }
+        .topbar-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .topbar h1 {
+            font-size: 16px;
+            margin: 0;
+            color: #1e293b;
+        }
+        .status-note {
+            font-size: 12px;
+            color: #198754;
+            font-weight: bold;
+        }
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr 440px;
+            gap: 12px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        @media (max-width: 980px) {
+            body {
+                height: auto;
+                overflow: auto;
+            }
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .canvas-column {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        .toolbar {
+            background: #fff;
+            padding: 7px 10px;
+            border-radius: 6px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.06);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .tool-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .divider {
+            width: 1px;
+            height: 20px;
+            background: #dce1e7;
+            margin: 0 3px;
+        }
+
+        #instructions {
+            background: #f8fafc;
+            border-left: 4px solid #0066cc;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12.5px;
+            font-weight: bold;
+            color: #0055aa;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .canvas-wrapper {
+            flex: 1;
+            min-height: 300px;
+            background: #dde2ea;
+            border: 2px solid #cbd5e1;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        canvas#canvas {
+            background: #ffffff;
+            cursor: default;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+            max-width: 100%;
+            max-height: 100%;
+            touch-action: none;
+        }
+
+        /* Timeline & Playback Player */
+        .timeline-panel {
+            background: #fff;
+            padding: 9px 12px;
+            border-radius: 6px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.07);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-shrink: 0;
+            border: 1px solid #e2e8f0;
+        }
+
+        .timeline-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .transport-controls {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .timeline-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            font-size: 12px;
+            color: #334155;
+        }
+
+        .timeline-meta label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: bold;
+        }
+
+        .num-input {
+            width: 50px;
+            padding: 3px 5px;
+            font-size: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: bold;
+            color: #1e293b;
+        }
+
+        .select-input {
+            padding: 3px 6px;
+            font-size: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background: #fff;
+            color: #1e293b;
+        }
+
+        .frame-badge {
+            background: #0f172a;
+            color: #fff;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .timeline-track-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .timeline-track {
+            position: relative;
+            height: 30px;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            display: flex;
+            align-items: stretch;
+            overflow: hidden;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .timeline-cell {
+            flex: 1;
+            border-right: 1px solid #cbd5e1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: #64748b;
+            position: relative;
+            transition: background-color 0.08s;
+        }
+        .timeline-cell:last-child {
+            border-right: none;
+        }
+        .timeline-cell:hover {
+            background: #e2e8f0;
+        }
+        .timeline-cell.active-frame {
+            background: #007bff;
+            color: #fff;
+            font-weight: bold;
+        }
+        .timeline-cell.has-any-key::before {
+            content: '';
+            position: absolute;
+            top: 2px;
+            width: 5px;
+            height: 5px;
+            background: #94a3b8;
+            transform: rotate(45deg);
+        }
+        .timeline-cell.has-obj-key::after {
+            content: '';
+            position: absolute;
+            bottom: 3px;
+            width: 6px;
+            height: 6px;
+            background: #f59e0b;
+            border: 1px solid #fff;
+            transform: rotate(45deg);
+        }
+        .timeline-cell.has-bitmap-variant {
+            box-shadow: inset 0 -3px 0 #8b5cf6;
+        }
+        .timeline-cell.active-frame.has-any-key::before {
+            background: #cbd5e1;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-height: 0;
+            overflow-y: auto;
+        }
+
+        .panel {
+            background: #fff;
+            padding: 10px 12px;
+            border-radius: 6px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.06);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #e5e7eb;
+            flex-wrap: wrap;
+        }
+        .panel-header strong {
+            font-size: 13.5px;
+            color: #1e293b;
+        }
+        .item-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 340px;
+            overflow-y: auto;
+        }
+
+        .row-item {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 7px 9px;
+            border-radius: 5px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            font-size: 12.5px;
+        }
+        .row-item.active-obj {
+            background: #e7f1ff;
+            border-color: #007bff;
+        }
+        .row-item.hidden-obj {
+            opacity: 0.65;
+            background: #f1f3f5;
+        }
+        .row-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .row-info {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            flex: 1;
+        }
+        .row-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .thumb-preview {
+            width: 30px;
+            height: 30px;
+            border-radius: 4px;
+            border: 1px solid #cbd5e1;
+            background-image: linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+                              linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+                              linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+                              linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+            background-size: 8px 8px;
+            background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+        .label-input {
+            flex: 1;
+            min-width: 70px;
+            padding: 3px 6px;
+            font-size: 11.5px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background: #fff;
+            color: #1e293b;
+            font-weight: bold;
+        }
+        .label-input:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 0 2px rgba(0,123,255,0.15);
+        }
+
+        .prop-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            padding-top: 5px;
+            border-top: 1px dashed #cbd5e1;
+            font-size: 11px;
+        }
+        .prop-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            padding: 2px 5px;
+        }
+        .prop-box span {
+            color: #64748b;
+            font-weight: bold;
+        }
+        .prop-box input {
+            width: 46px;
+            border: none;
+            text-align: right;
+            font-size: 11px;
+            font-weight: bold;
+            color: #0f172a;
+            outline: none;
+        }
+        .pivot-presets {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+            flex-wrap: wrap;
+            padding-top: 4px;
+        }
+        .variants-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            flex-wrap: wrap;
+            padding-top: 4px;
+            font-size: 11px;
+            color: #475569;
+        }
+
+        .badge {
+            font-size: 10.5px;
+            font-weight: bold;
+            padding: 2px 5px;
+            border-radius: 3px;
+            background: #e2e8f0;
+            color: #1e293b;
+            white-space: nowrap;
+        }
+        .badge-key {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #f59e0b;
+        }
+        .badge-var {
+            background: #ede9fe;
+            color: #5b21b6;
+            border: 1px solid #8b5cf6;
+        }
+        .item-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #333;
+            font-weight: bold;
+        }
+        .vis-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11.5px;
+            cursor: pointer;
+            background: #fff;
+            border: 1px solid #ced4da;
+            padding: 2px 6px;
+            border-radius: 4px;
+            user-select: none;
+        }
+        .vis-label.transparent-active {
+            background: #e0f2fe;
+            border-color: #0284c7;
+            color: #0369a1;
+            font-weight: bold;
+        }
+        .empty-msg {
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.4;
+        }
+
+        button {
+            padding: 6px 10px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+        button:hover:not(:disabled) { background-color: #0056b3; }
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        button.active-btn {
+            background-color: #198754;
+            font-weight: bold;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.45);
+        }
+        button.active-btn:hover:not(:disabled) { background-color: #146c43; }
+        button.btn-success { background-color: #198754; }
+        button.btn-success:hover:not(:disabled) { background-color: #146c43; }
+        button.btn-dark { background-color: #212529; }
+        button.btn-dark:hover:not(:disabled) { background-color: #0b0d0e; }
+        button.btn-sm {
+            padding: 4px 7px;
+            font-size: 11.5px;
+            background-color: #6c757d;
+        }
+        button.btn-sm:hover:not(:disabled) { background-color: #545b62; }
+        button.btn-danger { background-color: #dc3545; }
+        button.btn-danger:hover:not(:disabled) { background-color: #b02a37; }
+        button.btn-warning { background-color: #fd7e14; }
+        button.btn-warning:hover:not(:disabled) { background-color: #d96504; }
+        button.btn-purple { background-color: #6f42c1; }
+        button.btn-purple:hover:not(:disabled) { background-color: #59359a; }
+        button.btn-teal { background-color: #0f766e; }
+        button.btn-teal:hover:not(:disabled) { background-color: #115e59; }
+
+        input[type="range"] {
+            cursor: pointer;
+            width: 80px;
+        }
+        .zoom-readout {
+            font-size: 12px;
+            font-weight: bold;
+            color: #333;
+            min-width: 44px;
+            text-align: center;
+        }
+
+        /* ==================== MODAL DE EDIÇÃO DE BITMAP ==================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.72);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 16px;
+        }
+        .modal-backdrop.open {
+            display: flex;
+        }
+        .modal-card {
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 20px 45px rgba(0,0,0,0.35);
+            width: 100%;
+            max-width: 960px;
+            max-height: 94vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .modal-header {
+            background: #1e293b;
+            color: #fff;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .modal-header h2 {
+            margin: 0;
+            font-size: 15px;
+        }
+        .modal-toolbar {
+            background: #f8fafc;
+            border-bottom: 1px solid #cbd5e1;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .modal-body {
+            flex: 1;
+            min-height: 360px;
+            background-color: #cbd5e1;
+            background-image:
+                linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+                linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+                linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+            overflow: hidden;
+            position: relative;
+            user-select: none;
+            touch-action: none;
+        }
+        .modal-canvas-stage {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform-origin: 0 0;
+            will-change: transform;
+        }
+        canvas#pixelEditorCanvas {
+            display: block;
+            background: transparent;
+            box-shadow: 0 0 0 2px #0f172a, 0 8px 24px rgba(0,0,0,0.25);
+            image-rendering: pixelated;
+            cursor: crosshair;
+        }
+        .modal-apply-scope {
+            background: #f1f5f9;
+            border-top: 1px solid #cbd5e1;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 12px;
+        }
+        .scope-options {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+        .scope-options label {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #1e293b;
+        }
+        .modal-footer {
+            background: #f8fafc;
+            border-top: 1px solid #cbd5e1;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .color-swatch {
+            width: 28px;
+            height: 26px;
+            padding: 0;
+            border: 1px solid #94a3b8;
+            border-radius: 4px;
+            cursor: pointer;
+            background: none;
+        }
+        .color-swatch.disabled-swatch {
+            opacity: 0.4;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="topbar-title">
+            <h1>Animador de Bitmaps - Variantes por Keyframe, Pivô, Editor Pixel e Timeline</h1>
+            <span class="status-note" id="saveFeedback"></span>
+        </div>
+        <div class="topbar-actions">
+            <button type="button" id="btnExportJson" class="btn-purple">⬇ Salvar JSON</button>
+            <button type="button" id="btnImportJson" class="btn-sm">⬆ Carregar JSON</button>
+            <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;">
+            <div class="divider"></div>
+            <button type="button" id="btnResetAll" class="btn-sm btn-danger">Reiniciar Tudo</button>
+        </div>
+    </header>
+
+    <div class="workspace">
+        <main class="canvas-column">
+            <div class="toolbar">
+                <div class="tool-group">
+                    <button type="button" id="modeTransform" class="active-btn" title="Selecionar, mover, girar, escalar e arrastar o centro de rotação (mira vermelha)">⬚ Transformar</button>
+                    <button type="button" id="modePivot" class="btn-warning" title="Clicar ou arrastar para posicionar o centro de rotação (pivô) do objeto">⌖ Centro Rot.</button>
+                    <div class="divider"></div>
+                    <button type="button" id="modeCropRect" class="btn-teal" title="Recortar área retangular da imagem base para criar um objeto">✂ Recorte Ret.</button>
+                    <button type="button" id="modeCropLasso" class="btn-teal" title="Recortar área livre (polígono/laço) da imagem base para criar um objeto">✂ Recorte Laço</button>
+                    <button type="button" id="modeMoveBase" class="btn-sm" title="Reposicionar imagem base no canvas">✥ Mover Base</button>
+                    <button type="button" id="modePan" class="btn-sm" title="Arrastar a tela (ou Ctrl+Arrastar, Espaço+Arrastar, botão do meio ou Setas)">✋ Pan</button>
+                </div>
+
+                <div class="tool-group">
+                    <button type="button" id="btnUndo" class="btn-sm" disabled title="Desfazer (Ctrl+Z)">↶ Ctrl+Z</button>
+                    <button type="button" id="btnRedo" class="btn-sm" disabled title="Refazer (Ctrl+Y)">↷ Ctrl+Y</button>
+                    <div class="divider"></div>
+                    <button type="button" id="btnZoomOut" class="btn-sm" title="Diminuir Zoom">-</button>
+                    <span class="zoom-readout" id="zoomVal">100%</span>
+                    <button type="button" id="btnZoomIn" class="btn-sm" title="Aumentar Zoom">+</button>
+                    <button type="button" id="btnZoomReset" class="btn-sm" title="Voltar para 100% e centralizar">100%</button>
+                </div>
+            </div>
+
+            <div id="instructions">
+                <span id="instructionText">Carregue uma imagem base à direita e recorte partes dela. Duplo clique em um objeto abre o editor de pixels.</span>
+                <label class="vis-label" title="Quando ativado, o recorte remove os pixels da imagem original (estilo cut-out)">
+                    <input type="checkbox" id="eraseSourceOnCrop" checked>
+                    <span>Apagar área da base ao recortar</span>
+                </label>
+            </div>
+
+            <div class="canvas-wrapper">
+                <canvas id="canvas" width="840" height="475"></canvas>
+            </div>
+
+            <!-- Timeline Player -->
+            <div class="timeline-panel">
+                <div class="timeline-top">
+                    <div class="transport-controls">
+                        <button type="button" id="btnFirstFrame" class="btn-sm" title="Primeiro Quadro">⏮</button>
+                        <button type="button" id="btnPrevFrame" class="btn-sm" title="Quadro Anterior">◀</button>
+                        <button type="button" id="btnAnimate" title="Reproduzir / Pausar Animação">▶ Play</button>
+                        <button type="button" id="btnNextFrame" class="btn-sm" title="Próximo Quadro">▶</button>
+                        <button type="button" id="btnLastFrame" class="btn-sm" title="Último Quadro">⏭</button>
+                        <div class="divider"></div>
+                        <button type="button" id="btnSetKeyframe" class="btn-warning" title="Gravar Keyframe no quadro atual para o objeto selecionado">◆ +Keyframe</button>
+                        <button type="button" id="btnDelKeyframe" class="btn-sm btn-danger" title="Remover Keyframe do quadro atual">✕ Keyframe</button>
+                        <div class="divider"></div>
+                        <button type="button" id="btnPreviewClean" class="btn-success" title="Reproduzir sem gizmos e sem imagem base de fundo">🎬 Preview Limpo</button>
+                    </div>
+
+                    <div class="timeline-meta">
+                        <span class="frame-badge" id="frameReadout">Quadro 1 / 25</span>
+                        <label title="Curva de interpolação a partir deste keyframe">
+                            Interpolação:
+                            <select id="easingSelect" class="select-input">
+                                <option value="linear">Linear</option>
+                                <option value="easeInOut">Suave (Ease)</option>
+                            </select>
+                        </label>
+                        <label title="Total de quadros">
+                            Quadros:
+                            <input type="number" id="totalFramesInput" class="num-input" min="2" max="150" value="25">
+                        </label>
+                        <label title="Quadros por segundo">
+                            FPS:
+                            <input type="number" id="fpsInput" class="num-input" min="1" max="60" value="18">
+                        </label>
+                        <select id="loopModeSelect" class="select-input" title="Modo de repetição">
+                            <option value="loop">Loop Contínuo</option>
+                            <option value="pingpong">Ida e Volta</option>
+                            <option value="once">Uma Vez</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="timeline-track-wrapper">
+                    <div class="timeline-track" id="timelineTrack" title="Clique ou arraste para navegar. Losangos = keyframes; barra roxa inferior = variante de bitmap no quadro."></div>
+                </div>
+            </div>
+        </main>
+
+        <aside class="sidebar">
+            <!-- Painel de Objetos Recortados -->
+            <section class="panel">
+                <div class="panel-header">
+                    <strong>Objetos Bitmap (Duplo clique = Editar)</strong>
+                    <div class="tool-group">
+                        <button type="button" id="btnEditObjModal" class="btn-sm btn-purple" title="Abrir editor de pixels do objeto selecionado">✎ Editar Bitmap</button>
+                        <button type="button" id="btnDuplicateObj" class="btn-sm" title="Duplicar objeto selecionado">⧉ Duplicar</button>
+                        <button type="button" id="btnFlipObjH" class="btn-sm" title="Espelhar objeto horizontalmente">⇄ Espelhar</button>
+                        <button type="button" id="btnDeleteObj" class="btn-sm btn-danger" title="Excluir objeto selecionado">✕</button>
+                    </div>
+                </div>
+                <div class="item-list" id="objectsList">
+                    <div class="empty-msg" id="emptyObjectsMsg">Nenhum objeto recortado ainda. Carregue uma imagem base abaixo e recorte partes dela.</div>
+                </div>
+            </section>
+
+            <!-- Painel de Imagens Base -->
+            <section class="panel">
+                <div class="panel-header">
+                    <strong>Imagens Base (Para Recorte / Fundo)</strong>
+                    <div class="tool-group">
+                        <button type="button" id="btnConvertWholeImg" class="btn-sm btn-teal" title="Transformar a imagem base inteira em um objeto animável">+ Img Inteira como Obj</button>
+                        <button type="button" id="btnAddImages" class="btn-success">+ Carregar Imagem</button>
+                    </div>
+                    <input type="file" id="multiImageInput" accept="image/*" multiple style="display:none;">
+                </div>
+
+                <div class="item-list" id="baseImagesList">
+                    <div class="empty-msg" id="emptyBaseImagesMsg">Nenhuma imagem carregada. Clique em "+ Carregar Imagem" para importar PNG/JPG.</div>
+                </div>
+            </section>
+        </aside>
+    </div>
+
+    <!-- ==================== MODAL DE EDIÇÃO DO BITMAP SELECIONADO ==================== -->
+    <div class="modal-backdrop" id="bitmapEditorModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 id="modalTitle">Editar Bitmap do Objeto</h2>
+                <button type="button" id="btnCloseModalX" class="btn-sm btn-danger">✕ Cancelar</button>
+            </div>
+
+            <div class="modal-toolbar">
+                <div class="tool-group">
+                    <button type="button" id="pxToolPencil" class="active-btn" title="Desenhar à mão livre com lápis">✏ Lápis</button>
+                    <button type="button" id="pxToolEraser" class="btn-sm" title="Apagar pixels (deixa transparente)">⌫ Borracha</button>
+                    <button type="button" id="pxToolLine" class="btn-sm" title="Desenhar linhas retas">╱ Reta</button>
+                    <button type="button" id="pxToolRect" class="btn-sm" title="Desenhar retângulo">▭ Retângulo</button>
+                    <button type="button" id="pxToolEllipse" class="btn-sm" title="Desenhar círculo / elipse">◯ Elipse</button>
+                    <button type="button" id="pxToolFill" class="btn-sm" title="Preencher área contínua (Balde de tinta - suporta cor transparente)">🪣 Preencher</button>
+                    <button type="button" id="pxToolPicker" class="btn-sm" title="Capturar cor do bitmap">💧 Conta-gotas</button>
+                    <button type="button" id="pxToolPan" class="btn-sm" title="Mover visualização (ou Espaço+Arrastar, Ctrl+Arrastar, botão do meio ou Setas)">✋ Pan</button>
+                </div>
+
+                <div class="tool-group">
+                    <label style="font-size:12px; font-weight:bold; display:inline-flex; align-items:center; gap:4px;">
+                        Cor:
+                        <input type="color" id="pxColorInput" class="color-swatch" value="#e11d48">
+                    </label>
+                    <label class="vis-label" id="pxTransparentLabel" title="Usar cor transparente (alfa 0) no balde de tinta e ferramentas de desenho">
+                        <input type="checkbox" id="pxTransparentColor">
+                        <span>Transparente</span>
+                    </label>
+                    <label style="font-size:12px; font-weight:bold; display:inline-flex; align-items:center; gap:4px;">
+                        Tam:
+                        <input type="number" id="pxSizeInput" class="num-input" min="1" max="60" value="4">
+                    </label>
+                    <label class="vis-label" title="Preencher interior de retângulos e elipses">
+                        <input type="checkbox" id="pxShapeFill">
+                        <span>Preencher forma</span>
+                    </label>
+                </div>
+
+                <div class="tool-group">
+                    <button type="button" id="pxBtnUndo" class="btn-sm" title="Desfazer traço no modal (Ctrl+Z)">↶ Desfazer</button>
+                    <button type="button" id="pxBtnFlipH" class="btn-sm" title="Espelhar horizontalmente">⇄</button>
+                    <button type="button" id="pxBtnClear" class="btn-sm btn-danger" title="Apagar todo o conteúdo da seleção">Limpar Tudo</button>
+                    <div class="divider"></div>
+                    <button type="button" id="pxZoomOut" class="btn-sm" title="Diminuir Zoom (-)">-</button>
+                    <span class="zoom-readout" id="pxZoomReadout">100%</span>
+                    <button type="button" id="pxZoomIn" class="btn-sm" title="Aumentar Zoom (+)">+</button>
+                    <button type="button" id="pxZoomReset" class="btn-sm" title="Centralizar e ajustar zoom (0)">100%</button>
+                </div>
+            </div>
+
+            <div class="modal-body" id="modalViewport">
+                <div class="modal-canvas-stage" id="modalCanvasStage">
+                    <canvas id="pixelEditorCanvas"></canvas>
+                </div>
+            </div>
+
+            <!-- Escolha de escopo ao aplicar: apenas quadro/keyframe atual vs. todos os keyframes -->
+            <div class="modal-apply-scope">
+                <strong style="color:#0f172a;">Aplicar alteração para:</strong>
+                <div class="scope-options">
+                    <label title="Salva um registro separado apenas para o quadro atual e cria/mantém keyframe nele">
+                        <input type="radio" name="bitmapApplyScope" id="scopeSingleFrame" value="single" checked>
+                        <span id="scopeSingleFrameLabel">Somente este quadro / keyframe (registro separado)</span>
+                    </label>
+                    <label title="Atualiza o bitmap padrão usado em todos os keyframes do objeto">
+                        <input type="radio" name="bitmapApplyScope" id="scopeAllKeyframes" value="all">
+                        <span>Todos os keyframes (bitmap padrão do objeto)</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <span style="font-size:12px; color:#475569;" id="modalDimensionsInfo">Dimensões: 0 x 0 px</span>
+                <div class="tool-group">
+                    <button type="button" id="btnCancelModal" class="btn-sm">Cancelar</button>
+                    <button type="button" id="btnApplyModal" class="btn-success">✓ Aplicar e Voltar para Timeline</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'bitmap_cutout_animator_v3';
+        const MAX_HISTORY = 50;
+        const MIN_ZOOM = 0.25;
+        const MAX_ZOOM = 6.0;
+
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const instructionText = document.getElementById('instructionText');
+        const saveFeedback = document.getElementById('saveFeedback');
+        const eraseSourceOnCrop = document.getElementById('eraseSourceOnCrop');
+
+        // Botões de modo
+        const modeTransform = document.getElementById('modeTransform');
+        const modePivot = document.getElementById('modePivot');
+        const modeCropRect = document.getElementById('modeCropRect');
+        const modeCropLasso = document.getElementById('modeCropLasso');
+        const modeMoveBase = document.getElementById('modeMoveBase');
+        const modePan = document.getElementById('modePan');
+
+        // Ações globais e zoom
+        const btnExportJson = document.getElementById('btnExportJson');
+        const btnImportJson = document.getElementById('btnImportJson');
+        const jsonFileInput = document.getElementById('jsonFileInput');
+        const btnResetAll = document.getElementById('btnResetAll');
+        const btnUndo = document.getElementById('btnUndo');
+        const btnRedo = document.getElementById('btnRedo');
+        const btnZoomOut = document.getElementById('btnZoomOut');
+        const btnZoomIn = document.getElementById('btnZoomIn');
+        const btnZoomReset = document.getElementById('btnZoomReset');
+        const zoomVal = document.getElementById('zoomVal');
+
+        // Timeline
+        const timelineTrack = document.getElementById('timelineTrack');
+        const frameReadout = document.getElementById('frameReadout');
+        const easingSelect = document.getElementById('easingSelect');
+        const totalFramesInput = document.getElementById('totalFramesInput');
+        const fpsInput = document.getElementById('fpsInput');
+        const loopModeSelect = document.getElementById('loopModeSelect');
+        const btnFirstFrame = document.getElementById('btnFirstFrame');
+        const btnPrevFrame = document.getElementById('btnPrevFrame');
+        const btnAnimate = document.getElementById('btnAnimate');
+        const btnNextFrame = document.getElementById('btnNextFrame');
+        const btnLastFrame = document.getElementById('btnLastFrame');
+        const btnSetKeyframe = document.getElementById('btnSetKeyframe');
+        const btnDelKeyframe = document.getElementById('btnDelKeyframe');
+        const btnPreviewClean = document.getElementById('btnPreviewClean');
+
+        // Painéis laterais
+        const objectsList = document.getElementById('objectsList');
+        const emptyObjectsMsg = document.getElementById('emptyObjectsMsg');
+        const btnEditObjModal = document.getElementById('btnEditObjModal');
+        const btnDuplicateObj = document.getElementById('btnDuplicateObj');
+        const btnFlipObjH = document.getElementById('btnFlipObjH');
+        const btnDeleteObj = document.getElementById('btnDeleteObj');
+
+        const baseImagesList = document.getElementById('baseImagesList');
+        const emptyBaseImagesMsg = document.getElementById('emptyBaseImagesMsg');
+        const btnAddImages = document.getElementById('btnAddImages');
+        const btnConvertWholeImg = document.getElementById('btnConvertWholeImg');
+        const multiImageInput = document.getElementById('multiImageInput');
+
+        // Elementos do Modal de Edição de Bitmap
+        const bitmapEditorModal = document.getElementById('bitmapEditorModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalDimensionsInfo = document.getElementById('modalDimensionsInfo');
+        const modalViewport = document.getElementById('modalViewport');
+        const modalCanvasStage = document.getElementById('modalCanvasStage');
+        const pixelEditorCanvas = document.getElementById('pixelEditorCanvas');
+        const pxCtx = pixelEditorCanvas.getContext('2d');
+        const pxToolPencil = document.getElementById('pxToolPencil');
+        const pxToolEraser = document.getElementById('pxToolEraser');
+        const pxToolLine = document.getElementById('pxToolLine');
+        const pxToolRect = document.getElementById('pxToolRect');
+        const pxToolEllipse = document.getElementById('pxToolEllipse');
+        const pxToolFill = document.getElementById('pxToolFill');
+        const pxToolPicker = document.getElementById('pxToolPicker');
+        const pxToolPan = document.getElementById('pxToolPan');
+        const pxColorInput = document.getElementById('pxColorInput');
+        const pxTransparentColor = document.getElementById('pxTransparentColor');
+        const pxTransparentLabel = document.getElementById('pxTransparentLabel');
+        const pxSizeInput = document.getElementById('pxSizeInput');
+        const pxShapeFill = document.getElementById('pxShapeFill');
+        const pxBtnUndo = document.getElementById('pxBtnUndo');
+        const pxBtnFlipH = document.getElementById('pxBtnFlipH');
+        const pxBtnClear = document.getElementById('pxBtnClear');
+        const pxZoomOut = document.getElementById('pxZoomOut');
+        const pxZoomIn = document.getElementById('pxZoomIn');
+        const pxZoomReset = document.getElementById('pxZoomReset');
+        const pxZoomReadout = document.getElementById('pxZoomReadout');
+        const scopeSingleFrame = document.getElementById('scopeSingleFrame');
+        const scopeSingleFrameLabel = document.getElementById('scopeSingleFrameLabel');
+        const scopeAllKeyframes = document.getElementById('scopeAllKeyframes');
+        const btnCloseModalX = document.getElementById('btnCloseModalX');
+        const btnCancelModal = document.getElementById('btnCancelModal');
+        const btnApplyModal = document.getElementById('btnApplyModal');
+
+        // Estado principal
+        let baseImages = [];
+        let activeBaseId = null;
+        let baseCounter = 1;
+
+        let bitmapObjects = [];
+        let activeObjectId = null;
+        let objectCounter = 1;
+
+        let editMode = 'transform';
+        let dragState = null;
+        let cropDraft = null;
+
+        let zoomScale = 1.0;
+        let panOffset = { x: 0, y: 0 };
+        let isSpacePressed = false;
+        let isCtrlPressed = false;
+        const pressedPanKeys = new Set();
+        let keyboardPanRaf = null;
+
+        let totalFrames = 25;
+        let currentFrameIndex = 0;
+        let isTimelineScrubbing = false;
+
+        let isAnimating = false;
+        let cleanPreviewMode = false;
+        let animationId = null;
+        let lastFrameTimestamp = 0;
+        let animDirection = 1;
+        let feedbackTimer = null;
+
+        let undoStack = [];
+        let redoStack = [];
+
+        // Estado do Modal de Edição de Pixel (inclui Zoom e Pan próprios)
+        let modalTargetObj = null;
+        let modalTargetFrame = 0;
+        let pxTool = 'pencil';
+        let pxZoom = 1;
+        let pxPan = { x: 0, y: 0 };
+        let pxPanDrag = null;
+        let pxUndoStack = [];
+        let pxDrawing = false;
+        let pxStartPt = null;
+        let pxLastPt = null;
+        let pxSnapshotBeforeStroke = null;
+        const pxPressedPanKeys = new Set();
+        let pxKeyboardPanRaf = null;
+
+        function isModalOpen() {
+            return bitmapEditorModal.classList.contains('open');
+        }
+
+        function showFeedback(msg) {
+            saveFeedback.textContent = msg;
+            clearTimeout(feedbackTimer);
+            feedbackTimer = setTimeout(() => {
+                saveFeedback.textContent = '';
+            }, 3500);
+        }
+
+        function getActiveBaseImage() {
+            if (baseImages.length === 0) return null;
+            let found = baseImages.find(b => b.id === activeBaseId);
+            if (!found) {
+                found = baseImages[0];
+                activeBaseId = found.id;
+            }
+            return found;
+        }
+
+        function getActiveObject() {
+            if (bitmapObjects.length === 0) return null;
+            return bitmapObjects.find(o => o.id === activeObjectId) || null;
+        }
+
+        // ==================== VARIANTES DE BITMAP POR QUADRO / KEYFRAME ====================
+
+        function ensureBitmapOverrides(obj) {
+            if (!obj.bitmapOverrides || typeof obj.bitmapOverrides !== 'object') {
+                obj.bitmapOverrides = {};
+            }
+            return obj.bitmapOverrides;
+        }
+
+        function getBitmapForFrame(obj, frameIdx) {
+            const overrides = ensureBitmapOverrides(obj);
+            if (overrides[frameIdx] && overrides[frameIdx].dataUrl) {
+                return {
+                    dataUrl: overrides[frameIdx].dataUrl,
+                    img: overrides[frameIdx].img,
+                    isOverride: true,
+                    frameKey: String(frameIdx)
+                };
+            }
+            return {
+                dataUrl: obj.dataUrl,
+                img: obj.img,
+                isOverride: false,
+                frameKey: 'default'
+            };
+        }
+
+        // ==================== INTERPOLAÇÃO E KEYFRAMES ====================
+
+        function normalizeAngle(rad) {
+            while (rad > Math.PI) rad -= Math.PI * 2;
+            while (rad < -Math.PI) rad += Math.PI * 2;
+            return rad;
+        }
+
+        function applyEasing(t, easing) {
+            if (easing === 'easeInOut') {
+                return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+            }
+            return t;
+        }
+
+        function getInterpolatedTransform(obj, frameIdx) {
+            const keys = Object.keys(obj.keyframes).map(Number).sort((a, b) => a - b);
+            if (keys.length === 0) {
+                return { x: canvas.width / 2, y: canvas.height / 2, rotation: 0, scaleX: 1, scaleY: 1, opacity: 1, easing: 'linear', isKeyframe: false };
+            }
+
+            if (obj.keyframes[frameIdx]) {
+                return { ...obj.keyframes[frameIdx], isKeyframe: true };
+            }
+
+            if (frameIdx <= keys[0]) {
+                return { ...obj.keyframes[keys[0]], isKeyframe: false };
+            }
+            if (frameIdx >= keys[keys.length - 1]) {
+                return { ...obj.keyframes[keys[keys.length - 1]], isKeyframe: false };
+            }
+
+            let prevFrame = keys[0];
+            let nextFrame = keys[keys.length - 1];
+            for (let i = 0; i < keys.length - 1; i++) {
+                if (frameIdx > keys[i] && frameIdx < keys[i + 1]) {
+                    prevFrame = keys[i];
+                    nextFrame = keys[i + 1];
+                    break;
+                }
+            }
+
+            const k1 = obj.keyframes[prevFrame];
+            const k2 = obj.keyframes[nextFrame];
+            const rawT = (frameIdx - prevFrame) / (nextFrame - prevFrame);
+            const t = applyEasing(rawT, k1.easing || 'linear');
+
+            const dRot = normalizeAngle(k2.rotation - k1.rotation);
+
+            return {
+                x: k1.x + (k2.x - k1.x) * t,
+                y: k1.y + (k2.y - k1.y) * t,
+                rotation: k1.rotation + dRot * t,
+                scaleX: k1.scaleX + (k2.scaleX - k1.scaleX) * t,
+                scaleY: k1.scaleY + (k2.scaleY - k1.scaleY) * t,
+                opacity: (k1.opacity ?? 1) + ((k2.opacity ?? 1) - (k1.opacity ?? 1)) * t,
+                easing: k1.easing || 'linear',
+                isKeyframe: false
+            };
+        }
+
+        function setObjectKeyframe(obj, frameIdx, partialProps = {}) {
+            const current = getInterpolatedTransform(obj, frameIdx);
+            obj.keyframes[frameIdx] = {
+                x: partialProps.x !== undefined ? partialProps.x : current.x,
+                y: partialProps.y !== undefined ? partialProps.y : current.y,
+                rotation: partialProps.rotation !== undefined ? partialProps.rotation : current.rotation,
+                scaleX: partialProps.scaleX !== undefined ? partialProps.scaleX : current.scaleX,
+                scaleY: partialProps.scaleY !== undefined ? partialProps.scaleY : current.scaleY,
+                opacity: partialProps.opacity !== undefined ? partialProps.opacity : current.opacity,
+                easing: partialProps.easing !== undefined ? partialProps.easing : (obj.keyframes[frameIdx]?.easing || easingSelect.value || 'linear')
+            };
+        }
+
+        function deleteObjectKeyframe(obj, frameIdx) {
+            const keys = Object.keys(obj.keyframes);
+            if (keys.length <= 1) {
+                showFeedback('O objeto precisa manter pelo menos 1 keyframe.');
+                return false;
+            }
+            if (obj.keyframes[frameIdx]) {
+                delete obj.keyframes[frameIdx];
+                return true;
+            }
+            return false;
+        }
+
+        // ==================== ALTERAÇÃO DE CENTRO DE ROTAÇÃO (PIVÔ) ====================
+
+        function moveObjectPivotPreservingPosition(obj, newPivotX, newPivotY) {
+            const clampedX = Math.max(-obj.width * 0.5, Math.min(obj.width * 1.5, newPivotX));
+            const clampedY = Math.max(-obj.height * 0.5, Math.min(obj.height * 1.5, newPivotY));
+            const dxLocal = clampedX - obj.pivotX;
+            const dyLocal = clampedY - obj.pivotY;
+
+            Object.keys(obj.keyframes).forEach(kFrame => {
+                const kf = obj.keyframes[kFrame];
+                const sx = dxLocal * kf.scaleX;
+                const sy = dyLocal * kf.scaleY;
+                const cos = Math.cos(kf.rotation);
+                const sin = Math.sin(kf.rotation);
+                kf.x += sx * cos - sy * sin;
+                kf.y += sx * sin + sy * cos;
+            });
+
+            obj.pivotX = clampedX;
+            obj.pivotY = clampedY;
+        }
+
+        // ==================== HISTÓRICO (UNDO / REDO) ====================
+
+        function serializeBitmapOverrides(obj) {
+            const out = {};
+            const ov = ensureBitmapOverrides(obj);
+            Object.keys(ov).forEach(k => {
+                if (ov[k] && ov[k].dataUrl) {
+                    out[k] = { dataUrl: ov[k].dataUrl };
+                }
+            });
+            return out;
+        }
+
+        function buildSnapshot() {
+            return {
+                activeBaseId,
+                baseCounter,
+                activeObjectId,
+                objectCounter,
+                totalFrames,
+                currentFrameIndex,
+                baseImages: baseImages.map(b => ({
+                    id: b.id,
+                    name: b.name,
+                    dataUrl: b.canvas.toDataURL('image/png'),
+                    visible: b.visible,
+                    opacity: b.opacity,
+                    x: b.x,
+                    y: b.y,
+                    width: b.width,
+                    height: b.height
+                })),
+                bitmapObjects: bitmapObjects.map(o => ({
+                    id: o.id,
+                    name: o.name,
+                    dataUrl: o.dataUrl,
+                    bitmapOverrides: serializeBitmapOverrides(o),
+                    width: o.width,
+                    height: o.height,
+                    pivotX: o.pivotX,
+                    pivotY: o.pivotY,
+                    visible: o.visible,
+                    keyframes: JSON.parse(JSON.stringify(o.keyframes))
+                }))
+            };
+        }
+
+        function updateUndoRedoButtons() {
+            btnUndo.disabled = undoStack.length === 0 || isAnimating;
+            btnRedo.disabled = redoStack.length === 0 || isAnimating;
+        }
+
+        function recordHistory() {
+            undoStack.push(buildSnapshot());
+            if (undoStack.length > MAX_HISTORY) undoStack.shift();
+            redoStack = [];
+            updateUndoRedoButtons();
+        }
+
+        function loadImageElement(dataUrl) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.src = dataUrl;
+            });
+        }
+
+        async function restoreSnapshot(snap) {
+            activeBaseId = snap.activeBaseId;
+            baseCounter = snap.baseCounter;
+            activeObjectId = snap.activeObjectId;
+            objectCounter = snap.objectCounter;
+            totalFrames = snap.totalFrames;
+            totalFramesInput.value = totalFrames;
+            currentFrameIndex = Math.min(totalFrames - 1, Math.max(0, snap.currentFrameIndex));
+
+            baseImages = await Promise.all(snap.baseImages.map(async (b) => {
+                const img = await loadImageElement(b.dataUrl);
+                const off = document.createElement('canvas');
+                off.width = img.width;
+                off.height = img.height;
+                off.getContext('2d').drawImage(img, 0, 0);
+                return { ...b, canvas: off };
+            }));
+
+            bitmapObjects = await Promise.all(snap.bitmapObjects.map(async (o) => {
+                const img = await loadImageElement(o.dataUrl);
+                const restoredOverrides = {};
+                if (o.bitmapOverrides && typeof o.bitmapOverrides === 'object') {
+                    for (const frameKey of Object.keys(o.bitmapOverrides)) {
+                        const entry = o.bitmapOverrides[frameKey];
+                        if (entry && entry.dataUrl) {
+                            const ovImg = await loadImageElement(entry.dataUrl);
+                            restoredOverrides[frameKey] = {
+                                dataUrl: entry.dataUrl,
+                                img: ovImg
+                            };
+                        }
+                    }
+                }
+                return { ...o, img, bitmapOverrides: restoredOverrides };
+            }));
+
+            buildTimelineTrack();
+            renderObjectsUI();
+            renderBaseImagesUI();
+            updateUndoRedoButtons();
+            persistToLocalStorage();
+            redraw();
+        }
+
+        async function undo() {
+            if (undoStack.length === 0 || isAnimating) return;
+            redoStack.push(buildSnapshot());
+            await restoreSnapshot(undoStack.pop());
+            showFeedback('Desfeito (Ctrl+Z).');
+        }
+
+        async function redo() {
+            if (redoStack.length === 0 || isAnimating) return;
+            undoStack.push(buildSnapshot());
+            await restoreSnapshot(redoStack.pop());
+            showFeedback('Refeito (Ctrl+Y).');
+        }
+
+        // ==================== PERSISTÊNCIA LOCAL & JSON ====================
+
+        function persistToLocalStorage() {
+            try {
+                const payload = {
+                    version: 3,
+                    savedAt: new Date().toISOString(),
+                    fps: parseInt(fpsInput.value, 10) || 18,
+                    loopMode: loopModeSelect.value,
+                    ...buildSnapshot()
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (e) {}
+        }
+
+        async function loadFromLocalStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return false;
+                const parsed = JSON.parse(raw);
+                if (!parsed || (!Array.isArray(parsed.baseImages) && !Array.isArray(parsed.bitmapObjects))) return false;
+                if (parsed.fps) fpsInput.value = parsed.fps;
+                if (parsed.loopMode) loopModeSelect.value = parsed.loopMode;
+                await restoreSnapshot(parsed);
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function exportToJsonFile() {
+            const payload = {
+                version: 3,
+                savedAt: new Date().toISOString(),
+                fps: parseInt(fpsInput.value, 10) || 18,
+                loopMode: loopModeSelect.value,
+                ...buildSnapshot()
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+            a.href = url;
+            a.download = `animacao-bitmap-${stamp}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showFeedback('Projeto JSON salvo.');
+        }
+
+        // ==================== COORDENADAS E ZOOM/PAN (PALCO PRINCIPAL) ====================
+
+        function screenToWorld(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const sx = (clientX - rect.left) * scaleX;
+            const sy = (clientY - rect.top) * scaleY;
+            return {
+                x: (sx - panOffset.x) / zoomScale,
+                y: (sy - panOffset.y) / zoomScale,
+                sx,
+                sy
+            };
+        }
+
+        function setZoom(newZoom, anchorScreenPt = null) {
+            const clamped = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number(newZoom.toFixed(2))));
+            const ax = anchorScreenPt ? anchorScreenPt.x : canvas.width / 2;
+            const ay = anchorScreenPt ? anchorScreenPt.y : canvas.height / 2;
+
+            const worldX = (ax - panOffset.x) / zoomScale;
+            const worldY = (ay - panOffset.y) / zoomScale;
+
+            zoomScale = clamped;
+            panOffset.x = ax - worldX * zoomScale;
+            panOffset.y = ay - worldY * zoomScale;
+
+            if (Math.abs(zoomScale - 1.0) < 0.001 && Math.abs(panOffset.x) < 1 && Math.abs(panOffset.y) < 1) {
+                zoomScale = 1.0;
+                panOffset.x = 0;
+                panOffset.y = 0;
+            }
+            zoomVal.textContent = `${Math.round(zoomScale * 100)}%`;
+            redraw();
+        }
+
+        function resetZoom() {
+            zoomScale = 1.0;
+            panOffset = { x: 0, y: 0 };
+            zoomVal.textContent = '100%';
+            redraw();
+        }
+
+        // ==================== TRANSFORMAÇÃO LOCAL/MUNDO DOS OBJETOS ====================
+
+        function worldToObjectLocal(worldX, worldY, obj, tr) {
+            const dx = worldX - tr.x;
+            const dy = worldY - tr.y;
+            const cos = Math.cos(-tr.rotation);
+            const sin = Math.sin(-tr.rotation);
+            const rx = dx * cos - dy * sin;
+            const ry = dx * sin + dy * cos;
+            return {
+                lx: rx / (tr.scaleX || 0.001),
+                ly: ry / (tr.scaleY || 0.001)
+            };
+        }
+
+        function objectLocalToWorld(lx, ly, tr) {
+            const sx = lx * tr.scaleX;
+            const sy = ly * tr.scaleY;
+            const cos = Math.cos(tr.rotation);
+            const sin = Math.sin(tr.rotation);
+            return {
+                x: tr.x + (sx * cos - sy * sin),
+                y: tr.y + (sx * sin + sy * cos)
+            };
+        }
+
+        function getGizmoHandles(obj, tr) {
+            const left = -obj.pivotX;
+            const right = obj.width - obj.pivotX;
+            const top = -obj.pivotY;
+            const bottom = obj.height - obj.pivotY;
+
+            const tl = objectLocalToWorld(left, top, tr);
+            const trCorner = objectLocalToWorld(right, top, tr);
+            const br = objectLocalToWorld(right, bottom, tr);
+            const bl = objectLocalToWorld(left, bottom, tr);
+
+            const topMidLocalX = (left + right) / 2;
+            const rotHandleOffset = 26 / (Math.abs(tr.scaleY) * zoomScale || 1);
+            const rot = objectLocalToWorld(topMidLocalX, top - rotHandleOffset, tr);
+            const topMid = objectLocalToWorld(topMidLocalX, top, tr);
+
+            return { tl, tr: trCorner, br, bl, rot, topMid, pivot: { x: tr.x, y: tr.y } };
+        }
+
+        function hitTestObject(obj, worldX, worldY) {
+            if (!obj.visible) return false;
+            const tr = getInterpolatedTransform(obj, currentFrameIndex);
+            const { lx, ly } = worldToObjectLocal(worldX, worldY, obj, tr);
+            const left = -obj.pivotX;
+            const right = obj.width - obj.pivotX;
+            const top = -obj.pivotY;
+            const bottom = obj.height - obj.pivotY;
+            return lx >= left && lx <= right && ly >= top && ly <= bottom;
+        }
+
+        function hitTestGizmo(obj, worldX, worldY) {
+            const tr = getInterpolatedTransform(obj, currentFrameIndex);
+            const h = getGizmoHandles(obj, tr);
+            const r = 9 / zoomScale;
+
+            if (Math.hypot(worldX - h.pivot.x, worldY - h.pivot.y) <= r * 1.15) return 'pivot';
+            if (Math.hypot(worldX - h.rot.x, worldY - h.rot.y) <= r * 1.2) return 'rotate';
+            if (Math.hypot(worldX - h.tl.x, worldY - h.tl.y) <= r) return 'scale-tl';
+            if (Math.hypot(worldX - h.tr.x, worldY - h.tr.y) <= r) return 'scale-tr';
+            if (Math.hypot(worldX - h.br.x, worldY - h.br.y) <= r) return 'scale-br';
+            if (Math.hypot(worldX - h.bl.x, worldY - h.bl.y) <= r) return 'scale-bl';
+            return null;
+        }
+
+        // ==================== RECORTE DE BITMAP (RETANGULAR E LAÇO) ====================
+
+        function createBitmapObjectFromCrop(cropCanvas, worldCenterX, worldCenterY, customName = null) {
+            const dataUrl = cropCanvas.toDataURL('image/png');
+            const img = new Image();
+            const id = objectCounter++;
+            const obj = {
+                id,
+                name: customName || `Objeto ${id}`,
+                dataUrl,
+                img,
+                bitmapOverrides: {},
+                width: cropCanvas.width,
+                height: cropCanvas.height,
+                pivotX: cropCanvas.width / 2,
+                pivotY: cropCanvas.height / 2,
+                visible: true,
+                keyframes: {
+                    [currentFrameIndex]: {
+                        x: worldCenterX,
+                        y: worldCenterY,
+                        rotation: 0,
+                        scaleX: 1,
+                        scaleY: 1,
+                        opacity: 1,
+                        easing: 'linear'
+                    }
+                }
+            };
+            img.onload = () => {
+                renderObjectsUI();
+                redraw();
+            };
+            img.src = dataUrl;
+
+            bitmapObjects.push(obj);
+            activeObjectId = obj.id;
+            return obj;
+        }
+
+        function executeRectCrop(rectWorld) {
+            const base = getActiveBaseImage();
+            if (!base) {
+                showFeedback('Carregue uma imagem base primeiro.');
+                return;
+            }
+
+            const x1 = Math.max(base.x, Math.min(rectWorld.x1, rectWorld.x2));
+            const y1 = Math.max(base.y, Math.min(rectWorld.y1, rectWorld.y2));
+            const x2 = Math.min(base.x + base.width, Math.max(rectWorld.x1, rectWorld.x2));
+            const y2 = Math.min(base.y + base.height, Math.max(rectWorld.y1, rectWorld.y2));
+
+            const w = Math.round(x2 - x1);
+            const h = Math.round(y2 - y1);
+            if (w < 4 || h < 4) return;
+
+            const srcX = Math.round(x1 - base.x);
+            const srcY = Math.round(y1 - base.y);
+
+            recordHistory();
+
+            const cropCanvas = document.createElement('canvas');
+            cropCanvas.width = w;
+            cropCanvas.height = h;
+            const cCtx = cropCanvas.getContext('2d');
+            cCtx.drawImage(base.canvas, srcX, srcY, w, h, 0, 0, w, h);
+
+            if (eraseSourceOnCrop.checked) {
+                const bCtx = base.canvas.getContext('2d');
+                bCtx.clearRect(srcX, srcY, w, h);
+                base.dataUrl = base.canvas.toDataURL('image/png');
+            }
+
+            const centerX = x1 + w / 2;
+            const centerY = y1 + h / 2;
+            const newObj = createBitmapObjectFromCrop(cropCanvas, centerX, centerY);
+
+            setEditMode('transform');
+            buildTimelineTrack();
+            renderObjectsUI();
+            renderBaseImagesUI();
+            persistToLocalStorage();
+            redraw();
+            showFeedback(`"${newObj.name}" recortado (${w}x${h}px).`);
+        }
+
+        function executeLassoCrop(pointsWorld) {
+            const base = getActiveBaseImage();
+            if (!base || pointsWorld.length < 3) return;
+
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            pointsWorld.forEach(p => {
+                if (p.x < minX) minX = p.x;
+                if (p.y < minY) minY = p.y;
+                if (p.x > maxX) maxX = p.x;
+                if (p.y > maxY) maxY = p.y;
+            });
+
+            const x1 = Math.max(base.x, Math.floor(minX));
+            const y1 = Math.max(base.y, Math.floor(minY));
+            const x2 = Math.min(base.x + base.width, Math.ceil(maxX));
+            const y2 = Math.min(base.y + base.height, Math.ceil(maxY));
+
+            const w = x2 - x1;
+            const h = y2 - y1;
+            if (w < 4 || h < 4) return;
+
+            recordHistory();
+
+            const cropCanvas = document.createElement('canvas');
+            cropCanvas.width = w;
+            cropCanvas.height = h;
+            const cCtx = cropCanvas.getContext('2d');
+
+            cCtx.save();
+            cCtx.beginPath();
+            pointsWorld.forEach((p, idx) => {
+                const lx = p.x - x1;
+                const ly = p.y - y1;
+                if (idx === 0) cCtx.moveTo(lx, ly);
+                else cCtx.lineTo(lx, ly);
+            });
+            cCtx.closePath();
+            cCtx.clip();
+            cCtx.drawImage(base.canvas, x1 - base.x, y1 - base.y, w, h, 0, 0, w, h);
+            cCtx.restore();
+
+            if (eraseSourceOnCrop.checked) {
+                const bCtx = base.canvas.getContext('2d');
+                bCtx.save();
+                bCtx.beginPath();
+                pointsWorld.forEach((p, idx) => {
+                    const bx = p.x - base.x;
+                    const by = p.y - base.y;
+                    if (idx === 0) bCtx.moveTo(bx, by);
+                    else bCtx.lineTo(bx, by);
+                });
+                bCtx.closePath();
+                bCtx.clip();
+                bCtx.clearRect(0, 0, base.width, base.height);
+                bCtx.restore();
+                base.dataUrl = base.canvas.toDataURL('image/png');
+            }
+
+            const centerX = x1 + w / 2;
+            const centerY = y1 + h / 2;
+            const newObj = createBitmapObjectFromCrop(cropCanvas, centerX, centerY);
+
+            setEditMode('transform');
+            buildTimelineTrack();
+            renderObjectsUI();
+            renderBaseImagesUI();
+            persistToLocalStorage();
+            redraw();
+            showFeedback(`"${newObj.name}" recortado via laço!`);
+        }
+
+        // ==================== CARREGAMENTO DE IMAGENS BASE ====================
+
+        function readBaseImageFile(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxDim = Math.min(canvas.width * 0.85, canvas.height * 0.85);
+                        const ratio = Math.min(1, maxDim / Math.max(img.width, img.height));
+                        const w = Math.round(img.width * ratio);
+                        const h = Math.round(img.height * ratio);
+
+                        const off = document.createElement('canvas');
+                        off.width = w;
+                        off.height = h;
+                        off.getContext('2d').drawImage(img, 0, 0, w, h);
+
+                        resolve({
+                            id: baseCounter++,
+                            name: file.name,
+                            canvas: off,
+                            dataUrl: off.toDataURL('image/png'),
+                            visible: true,
+                            opacity: 1.0,
+                            x: Math.round((canvas.width - w) / 2),
+                            y: Math.round((canvas.height - h) / 2),
+                            width: w,
+                            height: h
+                        });
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        btnAddImages.addEventListener('click', () => multiImageInput.click());
+
+        multiImageInput.addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files || []);
+            if (files.length === 0) return;
+            recordHistory();
+            const loaded = await Promise.all(files.map(readBaseImageFile));
+            baseImages.push(...loaded);
+            activeBaseId = loaded[loaded.length - 1].id;
+            multiImageInput.value = '';
+            setEditMode('cropRect');
+            renderBaseImagesUI();
+            persistToLocalStorage();
+            redraw();
+            showFeedback('Imagem carregada! Arraste no canvas para recortar partes.');
+        });
+
+        btnConvertWholeImg.addEventListener('click', () => {
+            const base = getActiveBaseImage();
+            if (!base) {
+                showFeedback('Carregue uma imagem base primeiro.');
+                return;
+            }
+            recordHistory();
+            const copy = document.createElement('canvas');
+            copy.width = base.width;
+            copy.height = base.height;
+            copy.getContext('2d').drawImage(base.canvas, 0, 0);
+
+            const obj = createBitmapObjectFromCrop(copy, base.x + base.width / 2, base.y + base.height / 2, base.name.replace(/\.[^/.]+$/, ''));
+            base.visible = false;
+            setEditMode('transform');
+            buildTimelineTrack();
+            renderObjectsUI();
+            renderBaseImagesUI();
+            persistToLocalStorage();
+            redraw();
+            showFeedback(`"${obj.name}" adicionado como objeto animável.`);
+        });
+
+        // ==================== TIMELINE E REPRODUÇÃO ====================
+
+        function buildTimelineTrack() {
+            timelineTrack.innerHTML = '';
+            const showNumbers = totalFrames <= 35;
+            const activeObj = getActiveObject();
+            const activeOverrides = activeObj ? ensureBitmapOverrides(activeObj) : {};
+
+            const allKeyFrames = new Set();
+            bitmapObjects.forEach(o => {
+                Object.keys(o.keyframes).forEach(k => allKeyFrames.add(Number(k)));
+            });
+
+            for (let i = 0; i < totalFrames; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'timeline-cell';
+                if (i === currentFrameIndex) cell.classList.add('active-frame');
+                if (allKeyFrames.has(i)) cell.classList.add('has-any-key');
+                if (activeObj && activeObj.keyframes[i]) cell.classList.add('has-obj-key');
+                if (activeOverrides[i]) {
+                    cell.classList.add('has-bitmap-variant');
+                    cell.title = `Quadro ${i + 1} / ${totalFrames} — Possui variante de bitmap própria`;
+                } else {
+                    cell.title = `Quadro ${i + 1} / ${totalFrames}`;
+                }
+                if (showNumbers) cell.textContent = i + 1;
+                timelineTrack.appendChild(cell);
+            }
+            updateTimelineReadout();
+        }
+
+        function updateTimelineReadout() {
+            const activeObj = getActiveObject();
+            let extra = '';
+            if (activeObj) {
+                const tr = getInterpolatedTransform(activeObj, currentFrameIndex);
+                const bmpInfo = getBitmapForFrame(activeObj, currentFrameIndex);
+                extra = tr.isKeyframe ? ' [◆ KEYFRAME]' : ' [Interpolado]';
+                if (bmpInfo.isOverride) extra += ' [Bitmap Próprio]';
+                if (activeObj.keyframes[currentFrameIndex]) {
+                    easingSelect.value = activeObj.keyframes[currentFrameIndex].easing || 'linear';
+                }
+            }
+            frameReadout.textContent = `Quadro ${currentFrameIndex + 1} / ${totalFrames}${extra}`;
+        }
+
+        function setCurrentFrame(idx) {
+            currentFrameIndex = Math.max(0, Math.min(totalFrames - 1, Math.round(idx)));
+            buildTimelineTrack();
+            renderObjectsUI();
+            redraw();
+        }
+
+        function scrubTimelineFromClientX(clientX) {
+            const rect = timelineTrack.getBoundingClientRect();
+            if (rect.width <= 0) return;
+            const ratio = Math.min(0.999999, Math.max(0, (clientX - rect.left) / rect.width));
+            setCurrentFrame(Math.floor(ratio * totalFrames));
+        }
+
+        timelineTrack.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return;
+            if (isAnimating) stopAnimation();
+            isTimelineScrubbing = true;
+            scrubTimelineFromClientX(e.clientX);
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (isTimelineScrubbing) scrubTimelineFromClientX(e.clientX);
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (isTimelineScrubbing) {
+                isTimelineScrubbing = false;
+                persistToLocalStorage();
+            }
+        });
+
+        totalFramesInput.addEventListener('change', () => {
+            let val = parseInt(totalFramesInput.value, 10);
+            if (isNaN(val)) val = 25;
+            totalFrames = Math.min(150, Math.max(2, val));
+            totalFramesInput.value = totalFrames;
+            if (currentFrameIndex >= totalFrames) currentFrameIndex = totalFrames - 1;
+            buildTimelineTrack();
+            persistToLocalStorage();
+            redraw();
+        });
+
+        easingSelect.addEventListener('change', () => {
+            const obj = getActiveObject();
+            if (!obj) return;
+            recordHistory();
+            setObjectKeyframe(obj, currentFrameIndex, { easing: easingSelect.value });
+            buildTimelineTrack();
+            persistToLocalStorage();
+        });
+
+        btnFirstFrame.addEventListener('click', () => { if (isAnimating) stopAnimation(); setCurrentFrame(0); });
+        btnPrevFrame.addEventListener('click', () => {
+            if (isAnimating) stopAnimation();
+            setCurrentFrame(currentFrameIndex > 0 ? currentFrameIndex - 1 : totalFrames - 1);
+        });
+        btnNextFrame.addEventListener('click', () => {
+            if (isAnimating) stopAnimation();
+            setCurrentFrame(currentFrameIndex < totalFrames - 1 ? currentFrameIndex + 1 : 0);
+        });
+        btnLastFrame.addEventListener('click', () => { if (isAnimating) stopAnimation(); setCurrentFrame(totalFrames - 1); });
+
+        btnSetKeyframe.addEventListener('click', () => {
+            const obj = getActiveObject();
+            if (!obj) {
+                showFeedback('Selecione um objeto para adicionar keyframe.');
+                return;
+            }
+            recordHistory();
+            setObjectKeyframe(obj, currentFrameIndex);
+            buildTimelineTrack();
+            renderObjectsUI();
+            persistToLocalStorage();
+            redraw();
+            showFeedback(`Keyframe gravado no Quadro ${currentFrameIndex + 1} para "${obj.name}".`);
+        });
+
+        btnDelKeyframe.addEventListener('click', () => {
+            const obj = getActiveObject();
+            if (!obj) return;
+            recordHistory();
+            if (deleteObjectKeyframe(obj, currentFrameIndex)) {
+                buildTimelineTrack();
+                renderObjectsUI();
+                persistToLocalStorage();
+                redraw();
+                showFeedback(`Keyframe removido do Quadro ${currentFrameIndex + 1}.`);
+            }
+        });
+
+        function stepAnimation(timestamp) {
+            if (!isAnimating) return;
+            const fps = Math.min(60, Math.max(1, parseInt(fpsInput.value, 10) || 18));
+            const interval = 1000 / fps;
+
+            if (!lastFrameTimestamp) lastFrameTimestamp = timestamp;
+            const elapsed = timestamp - lastFrameTimestamp;
+
+            if (elapsed >= interval) {
+                lastFrameTimestamp = timestamp - (elapsed % interval);
+                const loopMode = loopModeSelect.value;
+
+                if (loopMode === 'loop') {
+                    currentFrameIndex = (currentFrameIndex + 1) % totalFrames;
+                } else if (loopMode === 'pingpong') {
+                    let next = currentFrameIndex + animDirection;
+                    if (next >= totalFrames - 1) {
+                        next = totalFrames - 1;
+                        animDirection = -1;
+                    } else if (next <= 0) {
+                        next = 0;
+                        animDirection = 1;
+                    }
+                    currentFrameIndex = next;
+                } else if (loopMode === 'once') {
+                    if (currentFrameIndex < totalFrames - 1) {
+                        currentFrameIndex++;
+                    } else {
+                        buildTimelineTrack();
+                        redraw();
+                        stopAnimation();
+                        return;
+                    }
+                }
+                buildTimelineTrack();
+                redraw();
+            }
+
+            if (isAnimating) animationId = requestAnimationFrame(stepAnimation);
+        }
+
+        function startAnimation(clean = false) {
+            isAnimating = true;
+            cleanPreviewMode = clean;
+            lastFrameTimestamp = 0;
+            if (loopModeSelect.value === 'once' && currentFrameIndex >= totalFrames - 1) {
+                currentFrameIndex = 0;
+            }
+            btnAnimate.textContent = clean ? '▶ Play' : '⏸ Pause';
+            btnPreviewClean.textContent = clean ? '⏹ Parar Preview' : '🎬 Preview Limpo';
+            btnAnimate.disabled = clean;
+            btnPreviewClean.disabled = !clean;
+            updateUndoRedoButtons();
+            redraw();
+            animationId = requestAnimationFrame(stepAnimation);
+        }
+
+        function stopAnimation() {
+            isAnimating = false;
+            cleanPreviewMode = false;
+            cancelAnimationFrame(animationId);
+            btnAnimate.textContent = '▶ Play';
+            btnPreviewClean.textContent = '🎬 Preview Limpo';
+            btnAnimate.disabled = false;
+            btnPreviewClean.disabled = false;
+            updateUndoRedoButtons();
+            renderObjectsUI();
+            redraw();
+        }
+
+        btnAnimate.addEventListener('click', () => {
+            if (!isAnimating) startAnimation(false);
+            else stopAnimation();
+        });
+
+        btnPreviewClean.addEventListener('click', () => {
+            if (!isAnimating) startAnimation(true);
+            else stopAnimation();
+        });
+
+        // ==================== UI LATERAL (OBJETOS E IMAGENS BASE) ====================
+
+        function renderObjectsUI() {
+            objectsList.innerHTML = '';
+            if (bitmapObjects.length === 0) {
+                objectsList.appendChild(emptyObjectsMsg);
+                return;
+            }
+
+            for (let i = bitmapObjects.length - 1; i >= 0; i--) {
+                const obj = bitmapObjects[i];
+                const isSelected = obj.id === activeObjectId;
+                const tr = getInterpolatedTransform(obj, currentFrameIndex);
+                const bmpInfo = getBitmapForFrame(obj, currentFrameIndex);
+                const overrides = ensureBitmapOverrides(obj);
+                const overrideCount = Object.keys(overrides).length;
+                const keyCount = Object.keys(obj.keyframes).length;
+
+                const row = document.createElement('div');
+                row.className = 'row-item' + (isSelected ? ' active-obj' : '') + (!obj.visible ? ' hidden-obj' : '');
+                row.addEventListener('click', (e) => {
+                    if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
+                    activeObjectId = obj.id;
+                    buildTimelineTrack();
+                    renderObjectsUI();
+                    redraw();
+                });
+
+                const topRow = document.createElement('div');
+                topRow.className = 'row-top';
+
+                const info = document.createElement('div');
+                info.className = 'row-info';
+
+                const thumb = document.createElement('img');
+                thumb.className = 'thumb-preview';
+                thumb.src = bmpInfo.dataUrl;
+                thumb.title = bmpInfo.isOverride
+                    ? `Variante do Quadro ${currentFrameIndex + 1} (duplo clique para editar)`
+                    : 'Bitmap padrão (duplo clique para editar)';
+                thumb.addEventListener('dblclick', () => {
+                    activeObjectId = obj.id;
+                    openBitmapEditorModal(obj);
+                });
+
+                const nameInput = document.createElement('input');
+                nameInput.type = 'text';
+                nameInput.className = 'label-input';
+                nameInput.value = obj.name;
+                nameInput.addEventListener('change', (e) => {
+                    recordHistory();
+                    obj.name = e.target.value.trim() || `Objeto ${obj.id}`;
+                    persistToLocalStorage();
+                });
+
+                const keyBadge = document.createElement('span');
+                keyBadge.className = 'badge' + (tr.isKeyframe ? ' badge-key' : '');
+                keyBadge.textContent = `◆ ${keyCount}`;
+                keyBadge.title = 'Quantidade de keyframes neste objeto';
+
+                info.appendChild(thumb);
+                info.appendChild(nameInput);
+                info.appendChild(keyBadge);
+
+                if (overrideCount > 0) {
+                    const varBadge = document.createElement('span');
+                    varBadge.className = 'badge badge-var';
+                    varBadge.textContent = `${overrideCount} var.`;
+                    varBadge.title = 'Registros separados de bitmap por quadro/keyframe';
+                    info.appendChild(varBadge);
+                }
+
+                const orderBtns = document.createElement('div');
+                orderBtns.className = 'tool-group';
+
+                const btnEditPx = document.createElement('button');
+                btnEditPx.type = 'button';
+                btnEditPx.className = 'btn-sm btn-purple';
+                btnEditPx.textContent = '✎';
+                btnEditPx.title = 'Editar pixels deste objeto no modal';
+                btnEditPx.addEventListener('click', () => {
+                    activeObjectId = obj.id;
+                    openBitmapEditorModal(obj);
+                });
+
+                const btnUp = document.createElement('button');
+                btnUp.type = 'button';
+                btnUp.className = 'btn-sm';
+                btnUp.textContent = '↑';
+                btnUp.title = 'Trazer para frente';
+                btnUp.disabled = i === bitmapObjects.length - 1;
+                btnUp.addEventListener('click', () => {
+                    recordHistory();
+                    [bitmapObjects[i], bitmapObjects[i + 1]] = [bitmapObjects[i + 1], bitmapObjects[i]];
+                    renderObjectsUI();
+                    persistToLocalStorage();
+                    redraw();
+                });
+
+                const btnDown = document.createElement('button');
+                btnDown.type = 'button';
+                btnDown.className = 'btn-sm';
+                btnDown.textContent = '↓';
+                btnDown.title = 'Enviar para trás';
+                btnDown.disabled = i === 0;
+                btnDown.addEventListener('click', () => {
+                    recordHistory();
+                    [bitmapObjects[i], bitmapObjects[i - 1]] = [bitmapObjects[i - 1], bitmapObjects[i]];
+                    renderObjectsUI();
+                    persistToLocalStorage();
+                    redraw();
+                });
+
+                orderBtns.appendChild(btnEditPx);
+                orderBtns.appendChild(btnUp);
+                orderBtns.appendChild(btnDown);
+
+                topRow.appendChild(info);
+                topRow.appendChild(orderBtns);
+
+                const controls = document.createElement('div');
+                controls.className = 'row-controls';
+
+                const visLabel = document.createElement('label');
+                visLabel.className = 'vis-label';
+                const visCb = document.createElement('input');
+                visCb.type = 'checkbox';
+                visCb.checked = obj.visible;
+                visCb.addEventListener('change', (e) => {
+                    recordHistory();
+                    obj.visible = e.target.checked;
+                    renderObjectsUI();
+                    persistToLocalStorage();
+                    redraw();
+                });
+                const visSpan = document.createElement('span');
+                visSpan.textContent = 'Visível';
+                visLabel.appendChild(visCb);
+                visLabel.appendChild(visSpan);
+
+                const opWrap = document.createElement('div');
+                opWrap.className = 'tool-group';
+                const opLabel = document.createElement('span');
+                opLabel.style.fontSize = '11px';
+                opLabel.textContent = `Opac: ${Math.round((tr.opacity ?? 1) * 100)}%`;
+
+                const opRange = document.createElement('input');
+                opRange.type = 'range';
+                opRange.min = '0';
+                opRange.max = '1';
+                opRange.step = '0.01';
+                opRange.value = tr.opacity ?? 1;
+                opRange.addEventListener('input', (e) => {
+                    const val = parseFloat(e.target.value);
+                    opLabel.textContent = `Opac: ${Math.round(val * 100)}%`;
+                    setObjectKeyframe(obj, currentFrameIndex, { opacity: val });
+                    buildTimelineTrack();
+                    persistToLocalStorage();
+                    redraw();
+                });
+
+                opWrap.appendChild(opLabel);
+                opWrap.appendChild(opRange);
+
+                controls.appendChild(visLabel);
+                controls.appendChild(opWrap);
+
+                row.appendChild(topRow);
+                row.appendChild(controls);
+
+                if (isSelected) {
+                    const propGrid = document.createElement('div');
+                    propGrid.className = 'prop-grid';
+
+                    const makeProp = (label, val, step, onChange) => {
+                        const box = document.createElement('div');
+                        box.className = 'prop-box';
+                        const sp = document.createElement('span');
+                        sp.textContent = label;
+                        const inp = document.createElement('input');
+                        inp.type = 'number';
+                        inp.step = step;
+                        inp.value = val;
+                        inp.addEventListener('change', (e) => {
+                            const num = parseFloat(e.target.value);
+                            if (!isNaN(num)) {
+                                recordHistory();
+                                onChange(num);
+                                buildTimelineTrack();
+                                persistToLocalStorage();
+                                redraw();
+                            }
+                        });
+                        box.appendChild(sp);
+                        box.appendChild(inp);
+                        return box;
+                    };
+
+                    propGrid.appendChild(makeProp('X', Math.round(tr.x), '1', (v) => setObjectKeyframe(obj, currentFrameIndex, { x: v })));
+                    propGrid.appendChild(makeProp('Y', Math.round(tr.y), '1', (v) => setObjectKeyframe(obj, currentFrameIndex, { y: v })));
+                    propGrid.appendChild(makeProp('Rot°', Math.round((tr.rotation * 180) / Math.PI), '1', (v) => setObjectKeyframe(obj, currentFrameIndex, { rotation: (v * Math.PI) / 180 })));
+                    propGrid.appendChild(makeProp('EscX', Number(tr.scaleX.toFixed(2)), '0.05', (v) => setObjectKeyframe(obj, currentFrameIndex, { scaleX: v || 0.05 })));
+                    propGrid.appendChild(makeProp('EscY', Number(tr.scaleY.toFixed(2)), '0.05', (v) => setObjectKeyframe(obj, currentFrameIndex, { scaleY: v || 0.05 })));
+
+                    const resetBtn = document.createElement('button');
+                    resetBtn.type = 'button';
+                    resetBtn.className = 'btn-sm';
+                    resetBtn.textContent = 'Resetar';
+                    resetBtn.title = 'Resetar rotação e escala neste quadro';
+                    resetBtn.addEventListener('click', () => {
+                        recordHistory();
+                        setObjectKeyframe(obj, currentFrameIndex, { rotation: 0, scaleX: 1, scaleY: 1 });
+                        buildTimelineTrack();
+                        renderObjectsUI();
+                        persistToLocalStorage();
+                        redraw();
+                    });
+                    propGrid.appendChild(resetBtn);
+                    row.appendChild(propGrid);
+
+                    const pivotBar = document.createElement('div');
+                    pivotBar.className = 'pivot-presets';
+                    const pLabel = document.createElement('span');
+                    pLabel.style.fontSize = '11px';
+                    pLabel.style.fontWeight = 'bold';
+                    pLabel.style.color = '#475569';
+                    pLabel.textContent = 'Centro Rot.:';
+                    pivotBar.appendChild(pLabel);
+
+                    const presets = [
+                        { label: 'Centro', px: obj.width / 2, py: obj.height / 2 },
+                        { label: 'Topo', px: obj.width / 2, py: 0 },
+                        { label: 'Base', px: obj.width / 2, py: obj.height },
+                        { label: 'Esq.', px: 0, py: obj.height / 2 },
+                        { label: 'Dir.', px: obj.width, py: obj.height / 2 }
+                    ];
+                    presets.forEach(pr => {
+                        const b = document.createElement('button');
+                        b.type = 'button';
+                        b.className = 'btn-sm';
+                        b.style.padding = '2px 5px';
+                        b.style.fontSize = '10.5px';
+                        b.textContent = pr.label;
+                        b.addEventListener('click', () => {
+                            recordHistory();
+                            moveObjectPivotPreservingPosition(obj, pr.px, pr.py);
+                            renderObjectsUI();
+                            persistToLocalStorage();
+                            redraw();
+                        });
+                        pivotBar.appendChild(b);
+                    });
+                    row.appendChild(pivotBar);
+
+                    const varBar = document.createElement('div');
+                    varBar.className = 'variants-bar';
+                    const varInfo = document.createElement('span');
+                    varInfo.textContent = bmpInfo.isOverride
+                        ? `Quadro ${currentFrameIndex + 1}: usando variante própria`
+                        : `Quadro ${currentFrameIndex + 1}: usando bitmap padrão`;
+                    varBar.appendChild(varInfo);
+
+                    if (bmpInfo.isOverride) {
+                        const btnRevertVar = document.createElement('button');
+                        btnRevertVar.type = 'button';
+                        btnRevertVar.className = 'btn-sm';
+                        btnRevertVar.style.padding = '2px 6px';
+                        btnRevertVar.style.fontSize = '10.5px';
+                        btnRevertVar.textContent = 'Voltar ao Padrão neste Quadro';
+                        btnRevertVar.addEventListener('click', () => {
+                            recordHistory();
+                            delete overrides[currentFrameIndex];
+                            buildTimelineTrack();
+                            renderObjectsUI();
+                            persistToLocalStorage();
+                            redraw();
+                            showFeedback(`Variante do Quadro ${currentFrameIndex + 1} removida.`);
+                        });
+                        varBar.appendChild(btnRevertVar);
+                    }
+                    row.appendChild(varBar);
+                }
+
+                objectsList.appendChild(row);
+            }
+        }
+
+        function renderBaseImagesUI() {
+            baseImagesList.innerHTML = '';
+            if (baseImages.length === 0) {
+                baseImagesList.appendChild(emptyBaseImagesMsg);
+                return;
+            }
+
+            baseImages.forEach((base) => {
+                const isSelected = base.id === activeBaseId;
+                const row = document.createElement('div');
+                row.className = 'row-item' + (isSelected ? ' active-obj' : '') + (!base.visible ? ' hidden-obj' : '');
+                row.addEventListener('click', (e) => {
+                    if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
+                    activeBaseId = base.id;
+                    renderBaseImagesUI();
+                    redraw();
+                });
+
+                const topRow = document.createElement('div');
+                topRow.className = 'row-top';
+
+                const info = document.createElement('div');
+                info.className = 'row-info';
+
+                const thumb = document.createElement('img');
+                thumb.className = 'thumb-preview';
+                thumb.src = base.dataUrl;
+
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'item-name';
+                nameSpan.textContent = base.name;
+
+                info.appendChild(thumb);
+                info.appendChild(nameSpan);
+
+                const btnDel = document.createElement('button');
+                btnDel.type = 'button';
+                btnDel.className = 'btn-sm btn-danger';
+                btnDel.textContent = '✕';
+                btnDel.addEventListener('click', () => {
+                    recordHistory();
+                    baseImages = baseImages.filter(b => b.id !== base.id);
+                    if (activeBaseId === base.id) activeBaseId = baseImages[0]?.id || null;
+                    renderBaseImagesUI();
+                    persistToLocalStorage();
+                    redraw();
+                });
+
+                topRow.appendChild(info);
+                topRow.appendChild(btnDel);
+
+                const controls = document.createElement('div');
+                controls.className = 'row-controls';
+
+                const visLabel = document.createElement('label');
+                visLabel.className = 'vis-label';
+                const visCb = document.createElement('input');
+                visCb.type = 'checkbox';
+                visCb.checked = base.visible;
+                visCb.addEventListener('change', (e) => {
+                    recordHistory();
+                    base.visible = e.target.checked;
+                    renderBaseImagesUI();
+                    persistToLocalStorage();
+                    redraw();
+                });
+                const visSpan = document.createElement('span');
+                visSpan.textContent = 'Visível';
+                visLabel.appendChild(visCb);
+                visLabel.appendChild(visSpan);
+
+                const opWrap = document.createElement('div');
+                opWrap.className = 'tool-group';
+                const opLabel = document.createElement('span');
+                opLabel.style.fontSize = '11px';
+                opLabel.textContent = `Opac: ${Math.round(base.opacity * 100)}%`;
+
+                const opRange = document.createElement('input');
+                opRange.type = 'range';
+                opRange.min = '0';
+                opRange.max = '1';
+                opRange.step = '0.01';
+                opRange.value = base.opacity;
+                opRange.addEventListener('input', (e) => {
+                    base.opacity = parseFloat(e.target.value);
+                    opLabel.textContent = `Opac: ${Math.round(base.opacity * 100)}%`;
+                    persistToLocalStorage();
+                    redraw();
+                });
+
+                opWrap.appendChild(opLabel);
+                opWrap.appendChild(opRange);
+
+                controls.appendChild(visLabel);
+                controls.appendChild(opWrap);
+
+                row.appendChild(topRow);
+                row.appendChild(controls);
+                baseImagesList.appendChild(row);
+            });
+        }
+
+        // ==================== AÇÕES DE OBJETO ====================
+
+        btnEditObjModal.addEventListener('click', () => {
+            const obj = getActiveObject();
+            if (!obj) {
+                showFeedback('Selecione um objeto para editar seus pixels.');
+                return;
+            }
+            openBitmapEditorModal(obj);
+        });
+
+        btnDuplicateObj.addEventListener('click', () => {
+            const obj = getActiveObject();
+            if (!obj) {
+                showFeedback('Selecione um objeto para duplicar.');
+                return;
+            }
+            recordHistory();
+            const id = objectCounter++;
+            const clonedKeyframes = JSON.parse(JSON.stringify(obj.keyframes));
+            Object.values(clonedKeyframes).forEach(k => {
+                k.x += 25;
+                k.y += 25;
+            });
+
+            const clonedOverrides = {};
+            const ov = ensureBitmapOverrides(obj);
+            Object.keys(ov).forEach(fk => {
+                if (ov[fk] && ov[fk].dataUrl) {
+                    const ovImg = new Image();
+                    ovImg.src = ov[fk].dataUrl;
+                    clonedOverrides[fk] = { dataUrl: ov[fk].dataUrl, img: ovImg };
+                }
+            });
+
+            const copy = {
+                id,
+                name: `${obj.name} (Cópia)`,
+                dataUrl: obj.dataUrl,
+                img: obj.img,
+                bitmapOverrides: clonedOverrides,
+                width: obj.width,
+                height: obj.height,
+                pivotX: obj.pivotX,
+                pivotY: obj.pivotY,
+                visible: true,
+                keyframes: clonedKeyframes
+            };
+            bitmapObjects.push(copy);
+            activeObjectId = copy.id;
+            buildTimelineTrack();
+            renderObjectsUI();
+            persistToLocalStorage();
+            redraw();
+            showFeedback(`"${copy.name}" criado.`);
+        });
+
+        btnFlipObjH.addEventListener('click', () => {
+            const obj = getActiveObject();
+            if (!obj) return;
+            recordHistory();
+            const tr = getInterpolatedTransform(obj, currentFrameIndex);
+            setObjectKeyframe(obj, currentFrameIndex, { scaleX: -tr.scaleX });
+            buildTimelineTrack();
+            renderObjectsUI();
+            persistToLocalStorage();
+            redraw();
+        });
+
+        btnDeleteObj.addEventListener('click', () => {
+            const obj = getActiveObject();
+            if (!obj) return;
+            recordHistory();
+            bitmapObjects = bitmapObjects.filter(o => o.id !== obj.id);
+            activeObjectId = bitmapObjects.length > 0 ? bitmapObjects[bitmapObjects.length - 1].id : null;
+            buildTimelineTrack();
+            renderObjectsUI();
+            persistToLocalStorage();
+            redraw();
+            showFeedback('Objeto removido.');
+        });
+
+        // ==================== MODOS DE FERRAMENTA ====================
+
+        function setEditMode(mode) {
+            if (isAnimating) stopAnimation();
+            editMode = mode;
+            cropDraft = null;
+
+            const map = [
+                { el: modeTransform, m: 'transform' },
+                { el: modePivot, m: 'pivot' },
+                { el: modeCropRect, m: 'cropRect' },
+                { el: modeCropLasso, m: 'cropLasso' },
+                { el: modeMoveBase, m: 'moveBase' },
+                { el: modePan, m: 'pan' }
+            ];
+            map.forEach(({ el, m }) => el.classList.toggle('active-btn', m === mode));
+
+            if (mode === 'transform') {
+                instructionText.textContent = 'Transformar: Arraste a mira vermelha (⌖) para alterar o centro de rotação. Duplo clique no objeto abre o editor de pixels.';
+            } else if (mode === 'pivot') {
+                instructionText.textContent = 'Centro de Rotação: Clique ou arraste sobre o objeto para posicionar o eixo de rotação (pivô).';
+            } else if (mode === 'cropRect') {
+                instructionText.textContent = 'Recorte Retangular: Clique e arraste sobre a imagem base para extrair um novo objeto.';
+            } else if (mode === 'cropLasso') {
+                instructionText.textContent = 'Recorte Laço: Clique pontos contornando a peça. Duplo clique ou clique no ponto inicial para fechar.';
+            } else if (mode === 'moveBase') {
+                instructionText.textContent = 'Mover Base: Arraste a imagem base para reposicioná-la no palco.';
+            } else if (mode === 'pan') {
+                instructionText.textContent = 'Modo Pan: Arraste a tela ou use as Setas do teclado.';
+            }
+
+            updateCursor();
+            redraw();
+        }
+
+        function updateCursor() {
+            if (dragState) {
+                canvas.style.cursor = 'grabbing';
+                return;
+            }
+            if (isSpacePressed || isCtrlPressed || editMode === 'pan' || editMode === 'moveBase') {
+                canvas.style.cursor = 'grab';
+            } else if (editMode === 'cropRect' || editMode === 'cropLasso' || editMode === 'pivot') {
+                canvas.style.cursor = 'crosshair';
+            } else {
+                canvas.style.cursor = 'default';
+            }
+        }
+
+        modeTransform.addEventListener('click', () => setEditMode('transform'));
+        modePivot.addEventListener('click', () => setEditMode('pivot'));
+        modeCropRect.addEventListener('click', () => setEditMode('cropRect'));
+        modeCropLasso.addEventListener('click', () => setEditMode('cropLasso'));
+        modeMoveBase.addEventListener('click', () => setEditMode('moveBase'));
+        modePan.addEventListener('click', () => setEditMode('pan'));
+
+        // ==================== RENDERIZAÇÃO NO CANVAS PRINCIPAL ====================
+
+        function redraw() {
+            ctx.save();
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.translate(panOffset.x, panOffset.y);
+            ctx.scale(zoomScale, zoomScale);
+
+            ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+            ctx.lineWidth = 1 / zoomScale;
+            ctx.strokeRect(0, 0, canvas.width, canvas.height);
+
+            if (!cleanPreviewMode) {
+                baseImages.forEach((base) => {
+                    if (!base.visible || base.opacity <= 0) return;
+                    ctx.save();
+                    ctx.globalAlpha = base.opacity;
+                    ctx.drawImage(base.canvas, base.x, base.y);
+                    if (base.id === activeBaseId && (editMode === 'cropRect' || editMode === 'cropLasso' || editMode === 'moveBase')) {
+                        ctx.strokeStyle = '#0f766e';
+                        ctx.setLineDash([5 / zoomScale, 4 / zoomScale]);
+                        ctx.lineWidth = 1.5 / zoomScale;
+                        ctx.strokeRect(base.x, base.y, base.width, base.height);
+                    }
+                    ctx.restore();
+                });
+            }
+
+            bitmapObjects.forEach((obj) => {
+                if (!obj.visible) return;
+                const bmp = getBitmapForFrame(obj, currentFrameIndex);
+                if (!bmp.img || !bmp.img.complete) return;
+
+                const tr = getInterpolatedTransform(obj, currentFrameIndex);
+                const alpha = tr.opacity ?? 1;
+                if (alpha <= 0) return;
+
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.translate(tr.x, tr.y);
+                ctx.rotate(tr.rotation);
+                ctx.scale(tr.scaleX, tr.scaleY);
+                ctx.drawImage(bmp.img, -obj.pivotX, -obj.pivotY, obj.width, obj.height);
+                ctx.restore();
+            });
+
+            if (!isAnimating) {
+                const activeObj = getActiveObject();
+                if (activeObj && activeObj.visible && (editMode === 'transform' || editMode === 'pivot')) {
+                    const tr = getInterpolatedTransform(activeObj, currentFrameIndex);
+                    const h = getGizmoHandles(activeObj, tr);
+
+                    ctx.save();
+                    ctx.strokeStyle = '#007bff';
+                    ctx.lineWidth = 1.5 / zoomScale;
+                    ctx.beginPath();
+                    ctx.moveTo(h.tl.x, h.tl.y);
+                    ctx.lineTo(h.tr.x, h.tr.y);
+                    ctx.lineTo(h.br.x, h.br.y);
+                    ctx.lineTo(h.bl.x, h.bl.y);
+                    ctx.closePath();
+                    ctx.stroke();
+
+                    if (editMode === 'transform') {
+                        ctx.beginPath();
+                        ctx.moveTo(h.topMid.x, h.topMid.y);
+                        ctx.lineTo(h.rot.x, h.rot.y);
+                        ctx.stroke();
+
+                        const hr = 5 / zoomScale;
+                        ctx.fillStyle = '#198754';
+                        ctx.strokeStyle = '#fff';
+                        ctx.lineWidth = 1.5 / zoomScale;
+                        ctx.beginPath();
+                        ctx.arc(h.rot.x, h.rot.y, hr * 1.15, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        [h.tl, h.tr, h.br, h.bl].forEach(corner => {
+                            ctx.fillStyle = '#007bff';
+                            ctx.fillRect(corner.x - hr, corner.y - hr, hr * 2, hr * 2);
+                            ctx.strokeRect(corner.x - hr, corner.y - hr, hr * 2, hr * 2);
+                        });
+                    }
+
+                    const pr = 6.5 / zoomScale;
+                    ctx.strokeStyle = '#dc3545';
+                    ctx.fillStyle = '#ffffff';
+                    ctx.lineWidth = 2 / zoomScale;
+                    ctx.beginPath();
+                    ctx.arc(h.pivot.x, h.pivot.y, pr, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(h.pivot.x - pr * 1.6, h.pivot.y);
+                    ctx.lineTo(h.pivot.x + pr * 1.6, h.pivot.y);
+                    ctx.moveTo(h.pivot.x, h.pivot.y - pr * 1.6);
+                    ctx.lineTo(h.pivot.x, h.pivot.y + pr * 1.6);
+                    ctx.stroke();
+
+                    ctx.restore();
+                }
+
+                if (cropDraft) {
+                    ctx.save();
+                    ctx.strokeStyle = '#e11d48';
+                    ctx.fillStyle = 'rgba(225, 29, 72, 0.14)';
+                    ctx.lineWidth = 1.8 / zoomScale;
+                    ctx.setLineDash([5 / zoomScale, 4 / zoomScale]);
+
+                    if (cropDraft.type === 'rect') {
+                        const rx = Math.min(cropDraft.x1, cropDraft.x2);
+                        const ry = Math.min(cropDraft.y1, cropDraft.y2);
+                        const rw = Math.abs(cropDraft.x2 - cropDraft.x1);
+                        const rh = Math.abs(cropDraft.y2 - cropDraft.y1);
+                        ctx.fillRect(rx, ry, rw, rh);
+                        ctx.strokeRect(rx, ry, rw, rh);
+                    } else if (cropDraft.type === 'lasso' && cropDraft.points.length > 0) {
+                        ctx.beginPath();
+                        cropDraft.points.forEach((p, idx) => {
+                            if (idx === 0) ctx.moveTo(p.x, p.y);
+                            else ctx.lineTo(p.x, p.y);
+                        });
+                        if (cropDraft.hoverPt) {
+                            ctx.lineTo(cropDraft.hoverPt.x, cropDraft.hoverPt.y);
+                        }
+                        ctx.stroke();
+
+                        ctx.setLineDash([]);
+                        cropDraft.points.forEach((p, idx) => {
+                            ctx.fillStyle = idx === 0 ? '#198754' : '#e11d48';
+                            ctx.beginPath();
+                            ctx.arc(p.x, p.y, (idx === 0 ? 5.5 : 3.5) / zoomScale, 0, Math.PI * 2);
+                            ctx.fill();
+                        });
+                    }
+                    ctx.restore();
+                }
+            }
+
+            ctx.restore();
+        }
+
+        // ==================== EVENTOS DO MOUSE NO CANVAS PRINCIPAL ====================
+
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const pt = screenToWorld(e.clientX, e.clientY);
+            const factor = e.deltaY < 0 ? 1.12 : 0.89;
+            setZoom(zoomScale * factor, { x: pt.sx, y: pt.sy });
+        }, { passive: false });
+
+        canvas.addEventListener('mousedown', (e) => {
+            const pt = screenToWorld(e.clientX, e.clientY);
+            const { x, y, sx, sy } = pt;
+
+            if (editMode === 'pan' || isSpacePressed || e.ctrlKey || e.metaKey || e.button === 1) {
+                e.preventDefault();
+                dragState = { type: 'pan', lastSx: sx, lastSy: sy };
+                updateCursor();
+                return;
+            }
+
+            if (isAnimating || e.button !== 0) return;
+
+            if (editMode === 'moveBase') {
+                const base = getActiveBaseImage();
+                if (base) {
+                    recordHistory();
+                    dragState = { type: 'moveBase', base, lastX: x, lastY: y };
+                    updateCursor();
+                }
+                return;
+            }
+
+            if (editMode === 'cropRect') {
+                if (!getActiveBaseImage()) {
+                    showFeedback('Carregue uma imagem base primeiro.');
+                    return;
+                }
+                cropDraft = { type: 'rect', x1: x, y1: y, x2: x, y2: y };
+                dragState = { type: 'cropRect' };
+                redraw();
+                return;
+            }
+
+            if (editMode === 'cropLasso') {
+                if (!getActiveBaseImage()) {
+                    showFeedback('Carregue uma imagem base primeiro.');
+                    return;
+                }
+                if (!cropDraft || cropDraft.type !== 'lasso') {
+                    cropDraft = { type: 'lasso', points: [{ x, y }], hoverPt: { x, y } };
+                } else {
+                    const first = cropDraft.points[0];
+                    if (cropDraft.points.length >= 3 && Math.hypot(x - first.x, y - first.y) <= 10 / zoomScale) {
+                        const pts = [...cropDraft.points];
+                        cropDraft = null;
+                        executeLassoCrop(pts);
+                        return;
+                    }
+                    cropDraft.points.push({ x, y });
+                }
+                redraw();
+                return;
+            }
+
+            if (editMode === 'pivot') {
+                const obj = getActiveObject();
+                if (!obj) return;
+                recordHistory();
+                const tr = getInterpolatedTransform(obj, currentFrameIndex);
+                const { lx, ly } = worldToObjectLocal(x, y, obj, tr);
+                moveObjectPivotPreservingPosition(obj, obj.pivotX + lx, obj.pivotY + ly);
+
+                dragState = { type: 'pivot', obj };
+                buildTimelineTrack();
+                renderObjectsUI();
+                redraw();
+                return;
+            }
+
+            if (editMode === 'transform') {
+                const currentObj = getActiveObject();
+
+                if (currentObj && currentObj.visible) {
+                    const handle = hitTestGizmo(currentObj, x, y);
+                    if (handle) {
+                        recordHistory();
+                        if (handle === 'pivot') {
+                            dragState = { type: 'pivot', obj: currentObj };
+                            updateCursor();
+                            return;
+                        }
+                        const tr = getInterpolatedTransform(currentObj, currentFrameIndex);
+                        dragState = {
+                            type: handle,
+                            obj: currentObj,
+                            startX: x,
+                            startY: y,
+                            initTr: { ...tr },
+                            startDist: Math.max(1, Math.hypot(x - tr.x, y - tr.y)),
+                            startAngle: Math.atan2(y - tr.y, x - tr.x)
+                        };
+                        updateCursor();
+                        return;
+                    }
+                }
+
+                let hitObj = null;
+                for (let i = bitmapObjects.length - 1; i >= 0; i--) {
+                    if (hitTestObject(bitmapObjects[i], x, y)) {
+                        hitObj = bitmapObjects[i];
+                        break;
+                    }
+                }
+
+                if (hitObj) {
+                    activeObjectId = hitObj.id;
+                    recordHistory();
+                    const tr = getInterpolatedTransform(hitObj, currentFrameIndex);
+                    dragState = {
+                        type: 'moveObj',
+                        obj: hitObj,
+                        lastX: x,
+                        lastY: y,
+                        curX: tr.x,
+                        curY: tr.y
+                    };
+                    buildTimelineTrack();
+                    renderObjectsUI();
+                    updateCursor();
+                    redraw();
+                } else {
+                    activeObjectId = null;
+                    buildTimelineTrack();
+                    renderObjectsUI();
+                    redraw();
+                }
+            }
+        });
+
+        canvas.addEventListener('dblclick', (e) => {
+            if (isAnimating) return;
+            const pt = screenToWorld(e.clientX, e.clientY);
+
+            if (editMode === 'cropLasso' && cropDraft && cropDraft.type === 'lasso' && cropDraft.points.length >= 3) {
+                const pts = [...cropDraft.points];
+                cropDraft = null;
+                executeLassoCrop(pts);
+                return;
+            }
+
+            if (editMode === 'transform' || editMode === 'pivot') {
+                let hitObj = null;
+                for (let i = bitmapObjects.length - 1; i >= 0; i--) {
+                    if (hitTestObject(bitmapObjects[i], pt.x, pt.y)) {
+                        hitObj = bitmapObjects[i];
+                        break;
+                    }
+                }
+                if (hitObj) {
+                    activeObjectId = hitObj.id;
+                    buildTimelineTrack();
+                    renderObjectsUI();
+                    redraw();
+                    openBitmapEditorModal(hitObj);
+                }
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const pt = screenToWorld(e.clientX, e.clientY);
+            const { x, y, sx, sy } = pt;
+
+            if (editMode === 'cropLasso' && cropDraft && cropDraft.type === 'lasso') {
+                cropDraft.hoverPt = { x, y };
+                redraw();
+            }
+
+            if (!dragState) return;
+
+            if (dragState.type === 'pan') {
+                panOffset.x += sx - dragState.lastSx;
+                panOffset.y += sy - dragState.lastSy;
+                dragState.lastSx = sx;
+                dragState.lastSy = sy;
+                redraw();
+                return;
+            }
+
+            if (dragState.type === 'moveBase') {
+                dragState.base.x += x - dragState.lastX;
+                dragState.base.y += y - dragState.lastY;
+                dragState.lastX = x;
+                dragState.lastY = y;
+                redraw();
+                return;
+            }
+
+            if (dragState.type === 'cropRect' && cropDraft) {
+                cropDraft.x2 = x;
+                cropDraft.y2 = y;
+                redraw();
+                return;
+            }
+
+            if (dragState.type === 'pivot') {
+                const obj = dragState.obj;
+                const tr = getInterpolatedTransform(obj, currentFrameIndex);
+                const { lx, ly } = worldToObjectLocal(x, y, obj, tr);
+                moveObjectPivotPreservingPosition(obj, obj.pivotX + lx, obj.pivotY + ly);
+                redraw();
+                return;
+            }
+
+            if (dragState.type === 'moveObj') {
+                const dx = x - dragState.lastX;
+                const dy = y - dragState.lastY;
+                dragState.curX += dx;
+                dragState.curY += dy;
+                dragState.lastX = x;
+                dragState.lastY = y;
+                setObjectKeyframe(dragState.obj, currentFrameIndex, { x: dragState.curX, y: dragState.curY });
+                redraw();
+                return;
+            }
+
+            if (dragState.type === 'rotate') {
+                const tr = dragState.initTr;
+                const curAngle = Math.atan2(y - tr.y, x - tr.x);
+                const newRot = tr.rotation + (curAngle - dragState.startAngle);
+                setObjectKeyframe(dragState.obj, currentFrameIndex, { rotation: newRot });
+                redraw();
+                return;
+            }
+
+            if (dragState.type.startsWith('scale-')) {
+                const tr = dragState.initTr;
+                const curDist = Math.max(2, Math.hypot(x - tr.x, y - tr.y));
+                const factor = curDist / dragState.startDist;
+                setObjectKeyframe(dragState.obj, currentFrameIndex, {
+                    scaleX: tr.scaleX * factor,
+                    scaleY: tr.scaleY * factor
+                });
+                redraw();
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (!dragState) return;
+
+            if (dragState.type === 'cropRect' && cropDraft) {
+                const rect = { ...cropDraft };
+                cropDraft = null;
+                dragState = null;
+                updateCursor();
+                executeRectCrop(rect);
+                return;
+            }
+
+            if (['moveObj', 'rotate', 'pivot', 'moveBase'].includes(dragState.type) || dragState.type.startsWith('scale-')) {
+                buildTimelineTrack();
+                renderObjectsUI();
+                persistToLocalStorage();
+            }
+
+            dragState = null;
+            updateCursor();
+        });
+
+        // ==================== MODAL DE EDIÇÃO DO BITMAP SELECIONADO ====================
+
+        function updateModalCursor() {
+            if (!isModalOpen()) return;
+            if (pxPanDrag) {
+                modalViewport.style.cursor = 'grabbing';
+                pixelEditorCanvas.style.cursor = 'grabbing';
+                return;
+            }
+            if (pxTool === 'pan' || isSpacePressed || isCtrlPressed) {
+                modalViewport.style.cursor = 'grab';
+                pixelEditorCanvas.style.cursor = 'grab';
+            } else {
+                modalViewport.style.cursor = 'default';
+                pixelEditorCanvas.style.cursor = 'crosshair';
+            }
+        }
+
+        function setPixelTool(tool) {
+            pxTool = tool;
+            const btns = [
+                { el: pxToolPencil, t: 'pencil' },
+                { el: pxToolEraser, t: 'eraser' },
+                { el: pxToolLine, t: 'line' },
+                { el: pxToolRect, t: 'rect' },
+                { el: pxToolEllipse, t: 'ellipse' },
+                { el: pxToolFill, t: 'fill' },
+                { el: pxToolPicker, t: 'picker' },
+                { el: pxToolPan, t: 'pan' }
+            ];
+            btns.forEach(({ el, t }) => el.classList.toggle('active-btn', t === tool));
+            updateModalCursor();
+        }
+
+        pxToolPencil.addEventListener('click', () => setPixelTool('pencil'));
+        pxToolEraser.addEventListener('click', () => setPixelTool('eraser'));
+        pxToolLine.addEventListener('click', () => setPixelTool('line'));
+        pxToolRect.addEventListener('click', () => setPixelTool('rect'));
+        pxToolEllipse.addEventListener('click', () => setPixelTool('ellipse'));
+        pxToolFill.addEventListener('click', () => setPixelTool('fill'));
+        pxToolPicker.addEventListener('click', () => setPixelTool('picker'));
+        pxToolPan.addEventListener('click', () => setPixelTool('pan'));
+
+        function syncTransparentColorUI() {
+            const isTransp = pxTransparentColor.checked;
+            pxTransparentLabel.classList.toggle('transparent-active', isTransp);
+            pxColorInput.classList.toggle('disabled-swatch', isTransp);
+        }
+
+        pxTransparentColor.addEventListener('change', syncTransparentColorUI);
+        pxColorInput.addEventListener('input', () => {
+            if (pxTransparentColor.checked) {
+                pxTransparentColor.checked = false;
+                syncTransparentColorUI();
+            }
+        });
+
+        function applyModalTransform() {
+            if (!modalTargetObj) return;
+            modalCanvasStage.style.transform = `translate(${pxPan.x}px, ${pxPan.y}px) scale(${pxZoom})`;
+            pxZoomReadout.textContent = `${Math.round(pxZoom * 100)}%`;
+        }
+
+        function centerAndFitModalView(useFit = true) {
+            if (!modalTargetObj) return;
+            const vw = modalViewport.clientWidth || 640;
+            const vh = modalViewport.clientHeight || 380;
+            if (useFit) {
+                const fitScale = Math.min((vw - 60) / Math.max(1, pixelEditorCanvas.width), (vh - 60) / Math.max(1, pixelEditorCanvas.height));
+                pxZoom = Math.max(1, Math.min(8, Number(fitScale.toFixed(2))));
+            }
+            pxPan.x = Math.round((vw - pixelEditorCanvas.width * pxZoom) / 2);
+            pxPan.y = Math.round((vh - pixelEditorCanvas.height * pxZoom) / 2);
+            applyModalTransform();
+        }
+
+        function setModalZoom(newZoom, anchorViewportPt = null) {
+            if (!modalTargetObj) return;
+            const clamped = Math.min(20, Math.max(0.25, Number(newZoom.toFixed(2))));
+            const vw = modalViewport.clientWidth || 640;
+            const vh = modalViewport.clientHeight || 380;
+            const ax = anchorViewportPt ? anchorViewportPt.x : vw / 2;
+            const ay = anchorViewportPt ? anchorViewportPt.y : vh / 2;
+
+            const canvasX = (ax - pxPan.x) / pxZoom;
+            const canvasY = (ay - pxPan.y) / pxZoom;
+
+            pxZoom = clamped;
+            pxPan.x = ax - canvasX * pxZoom;
+            pxPan.y = ay - canvasY * pxZoom;
+            applyModalTransform();
+        }
+
+        function pushModalUndo() {
+            pxUndoStack.push(pxCtx.getImageData(0, 0, pixelEditorCanvas.width, pixelEditorCanvas.height));
+            if (pxUndoStack.length > 30) pxUndoStack.shift();
+            pxBtnUndo.disabled = pxUndoStack.length === 0;
+        }
+
+        function undoModalStroke() {
+            if (pxUndoStack.length === 0) return;
+            const prev = pxUndoStack.pop();
+            pxCtx.putImageData(prev, 0, 0);
+            pxBtnUndo.disabled = pxUndoStack.length === 0;
+        }
+
+        pxBtnUndo.addEventListener('click', undoModalStroke);
+
+        pxBtnFlipH.addEventListener('click', () => {
+            pushModalUndo();
+            const temp = document.createElement('canvas');
+            temp.width = pixelEditorCanvas.width;
+            temp.height = pixelEditorCanvas.height;
+            temp.getContext('2d').drawImage(pixelEditorCanvas, 0, 0);
+
+            pxCtx.save();
+            pxCtx.clearRect(0, 0, pixelEditorCanvas.width, pixelEditorCanvas.height);
+            pxCtx.translate(pixelEditorCanvas.width, 0);
+            pxCtx.scale(-1, 1);
+            pxCtx.drawImage(temp, 0, 0);
+            pxCtx.restore();
+        });
+
+        pxBtnClear.addEventListener('click', () => {
+            pushModalUndo();
+            pxCtx.clearRect(0, 0, pixelEditorCanvas.width, pixelEditorCanvas.height);
+        });
+
+        pxZoomIn.addEventListener('click', () => setModalZoom(pxZoom * 1.25));
+        pxZoomOut.addEventListener('click', () => setModalZoom(pxZoom * 0.8));
+        pxZoomReset.addEventListener('click', () => centerAndFitModalView(true));
+
+        function openBitmapEditorModal(obj) {
+            if (isAnimating) stopAnimation();
+            dragState = null;
+            modalTargetObj = obj;
+            modalTargetFrame = currentFrameIndex;
+            pxUndoStack = [];
+            pxBtnUndo.disabled = true;
+
+            const currentBmp = getBitmapForFrame(obj, modalTargetFrame);
+            pixelEditorCanvas.width = obj.width;
+            pixelEditorCanvas.height = obj.height;
+            pixelEditorCanvas.style.width = `${obj.width}px`;
+            pixelEditorCanvas.style.height = `${obj.height}px`;
+            pxCtx.clearRect(0, 0, obj.width, obj.height);
+            if (currentBmp.img && currentBmp.img.complete) {
+                pxCtx.drawImage(currentBmp.img, 0, 0, obj.width, obj.height);
+            }
+
+            const isKf = Boolean(obj.keyframes[modalTargetFrame]);
+            scopeSingleFrameLabel.textContent = isKf
+                ? `Somente este keyframe (Quadro ${modalTargetFrame + 1})`
+                : `Somente este quadro (${modalTargetFrame + 1}) e criar keyframe`;
+            scopeSingleFrame.checked = true;
+
+            modalTitle.textContent = `Editando Seleção: ${obj.name} (Quadro ${modalTargetFrame + 1})`;
+            modalDimensionsInfo.textContent = `Dimensões: ${obj.width} x ${obj.height} px | Zoom: Roda/+/- | Pan: ✋, Espaço+Arrastar, Ctrl+Arrastar ou Setas | Ctrl+Z desfaz`;
+            setPixelTool('pencil');
+            bitmapEditorModal.classList.add('open');
+
+            requestAnimationFrame(() => centerAndFitModalView(true));
+        }
+
+        function closeBitmapEditorModal() {
+            bitmapEditorModal.classList.remove('open');
+            modalTargetObj = null;
+            pxDrawing = false;
+            pxPanDrag = null;
+            pxSnapshotBeforeStroke = null;
+            pxPressedPanKeys.clear();
+        }
+
+        async function applyBitmapEditorChanges() {
+            if (!modalTargetObj) return;
+            const applyToSingle = scopeSingleFrame.checked;
+            const confirmMsg = applyToSingle
+                ? `Aplicar este bitmap como um registro separado apenas no Quadro ${modalTargetFrame + 1}?`
+                : `Aplicar este bitmap como padrão para TODOS os keyframes de "${modalTargetObj.name}"?`;
+
+            if (!window.confirm(confirmMsg)) {
+                return;
+            }
+
+            recordHistory();
+            const newDataUrl = pixelEditorCanvas.toDataURL('image/png');
+            const newImg = await loadImageElement(newDataUrl);
+            const targetObj = modalTargetObj;
+            const targetFrame = modalTargetFrame;
+
+            if (applyToSingle) {
+                const overrides = ensureBitmapOverrides(targetObj);
+                overrides[targetFrame] = {
+                    dataUrl: newDataUrl,
+                    img: newImg
+                };
+                if (!targetObj.keyframes[targetFrame]) {
+                    setObjectKeyframe(targetObj, targetFrame);
+                }
+                showFeedback(`Registro de bitmap salvo para o Quadro ${targetFrame + 1} de "${targetObj.name}".`);
+            } else {
+                targetObj.dataUrl = newDataUrl;
+                targetObj.img = newImg;
+                targetObj.bitmapOverrides = {};
+                showFeedback(`Bitmap padrão atualizado para todos os keyframes de "${targetObj.name}".`);
+            }
+
+            closeBitmapEditorModal();
+            buildTimelineTrack();
+            renderObjectsUI();
+            persistToLocalStorage();
+            redraw();
+        }
+
+        btnCloseModalX.addEventListener('click', closeBitmapEditorModal);
+        btnCancelModal.addEventListener('click', closeBitmapEditorModal);
+        btnApplyModal.addEventListener('click', applyBitmapEditorChanges);
+
+        function getModalCanvasCoords(e) {
+            const rect = modalViewport.getBoundingClientRect();
+            const vx = e.clientX - rect.left;
+            const vy = e.clientY - rect.top;
+            return {
+                x: (vx - pxPan.x) / pxZoom,
+                y: (vy - pxPan.y) / pxZoom,
+                vx,
+                vy
+            };
+        }
+
+        function hexToRgba(hex) {
+            const clean = hex.replace('#', '');
+            const num = parseInt(clean, 16);
+            return [
+                (num >> 16) & 255,
+                (num >> 8) & 255,
+                num & 255,
+                255
+            ];
+        }
+
+        function floodFillModal(startX, startY, fillHex, isTransparent = false) {
+            const w = pixelEditorCanvas.width;
+            const h = pixelEditorCanvas.height;
+            const sx = Math.floor(startX);
+            const sy = Math.floor(startY);
+            if (sx < 0 || sy < 0 || sx >= w || sy >= h) return;
+
+            const imgData = pxCtx.getImageData(0, 0, w, h);
+            const data = imgData.data;
+            const targetIdx = (sy * w + sx) * 4;
+            const tr = data[targetIdx];
+            const tg = data[targetIdx + 1];
+            const tb = data[targetIdx + 2];
+            const ta = data[targetIdx + 3];
+
+            const [fr, fg, fb, fa] = isTransparent ? [0, 0, 0, 0] : hexToRgba(fillHex);
+            if (isTransparent && ta === 0) return;
+            if (!isTransparent && tr === fr && tg === fg && tb === fb && ta === fa) return;
+
+            const tolerance = 18;
+            const matches = (idx) => {
+                if (ta === 0) return data[idx + 3] <= tolerance;
+                return Math.abs(data[idx] - tr) <= tolerance &&
+                    Math.abs(data[idx + 1] - tg) <= tolerance &&
+                    Math.abs(data[idx + 2] - tb) <= tolerance &&
+                    Math.abs(data[idx + 3] - ta) <= tolerance;
+            };
+
+            const visited = new Uint8Array(w * h);
+            const stack = [[sx, sy]];
+
+            while (stack.length > 0) {
+                const [cx, cy] = stack.pop();
+                const pos = cy * w + cx;
+                if (visited[pos]) continue;
+                const idx = pos * 4;
+                if (!matches(idx)) continue;
+
+                visited[pos] = 1;
+                data[idx] = fr;
+                data[idx + 1] = fg;
+                data[idx + 2] = fb;
+                data[idx + 3] = fa;
+
+                if (cx > 0) stack.push([cx - 1, cy]);
+                if (cx < w - 1) stack.push([cx + 1, cy]);
+                if (cy > 0) stack.push([cx, cy - 1]);
+                if (cy < h - 1) stack.push([cx, cy + 1]);
+            }
+
+            pxCtx.putImageData(imgData, 0, 0);
+        }
+
+        function drawModalShapePreview(endPt) {
+            if (!pxSnapshotBeforeStroke || !pxStartPt) return;
+            pxCtx.putImageData(pxSnapshotBeforeStroke, 0, 0);
+
+            const size = Math.max(1, parseInt(pxSizeInput.value, 10) || 3);
+            const isTransparent = pxTransparentColor.checked;
+            const color = isTransparent ? 'rgba(0,0,0,1)' : pxColorInput.value;
+            const filled = pxShapeFill.checked;
+
+            pxCtx.save();
+            pxCtx.globalCompositeOperation = isTransparent ? 'destination-out' : 'source-over';
+            pxCtx.strokeStyle = color;
+            pxCtx.fillStyle = color;
+            pxCtx.lineWidth = size;
+            pxCtx.lineCap = 'round';
+            pxCtx.lineJoin = 'round';
+
+            if (pxTool === 'line') {
+                pxCtx.beginPath();
+                pxCtx.moveTo(pxStartPt.x, pxStartPt.y);
+                pxCtx.lineTo(endPt.x, endPt.y);
+                pxCtx.stroke();
+            } else if (pxTool === 'rect') {
+                const rx = Math.min(pxStartPt.x, endPt.x);
+                const ry = Math.min(pxStartPt.y, endPt.y);
+                const rw = Math.abs(endPt.x - pxStartPt.x);
+                const rh = Math.abs(endPt.y - pxStartPt.y);
+                if (filled) pxCtx.fillRect(rx, ry, rw, rh);
+                else pxCtx.strokeRect(rx, ry, rw, rh);
+            } else if (pxTool === 'ellipse') {
+                const cx = (pxStartPt.x + endPt.x) / 2;
+                const cy = (pxStartPt.y + endPt.y) / 2;
+                const rx = Math.abs(endPt.x - pxStartPt.x) / 2;
+                const ry = Math.abs(endPt.y - pxStartPt.y) / 2;
+                pxCtx.beginPath();
+                pxCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+                if (filled) pxCtx.fill();
+                else pxCtx.stroke();
+            }
+            pxCtx.restore();
+        }
+
+        // Zoom com roda do mouse no modal
+        modalViewport.addEventListener('wheel', (e) => {
+            if (!modalTargetObj) return;
+            e.preventDefault();
+            const rect = modalViewport.getBoundingClientRect();
+            const anchor = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+            const factor = e.deltaY < 0 ? 1.15 : 0.87;
+            setModalZoom(pxZoom * factor, anchor);
+        }, { passive: false });
+
+        // Pan com mouse em qualquer lugar da área do modal (botão do meio, Espaço, Ctrl ou ferramenta Pan)
+        modalViewport.addEventListener('mousedown', (e) => {
+            if (!modalTargetObj) return;
+            if (pxTool === 'pan' || isSpacePressed || e.ctrlKey || e.metaKey || e.button === 1) {
+                e.preventDefault();
+                pxPanDrag = { lastClientX: e.clientX, lastClientY: e.clientY };
+                updateModalCursor();
+            }
+        });
+
+        pixelEditorCanvas.addEventListener('mousedown', (e) => {
+            if (!modalTargetObj) return;
+            if (pxTool === 'pan' || isSpacePressed || e.ctrlKey || e.metaKey || e.button === 1) {
+                e.preventDefault();
+                e.stopPropagation();
+                pxPanDrag = { lastClientX: e.clientX, lastClientY: e.clientY };
+                updateModalCursor();
+                return;
+            }
+
+            if (e.button !== 0) return;
+            const pt = getModalCanvasCoords(e);
+
+            if (pxTool === 'picker') {
+                const px = Math.min(pixelEditorCanvas.width - 1, Math.max(0, Math.floor(pt.x)));
+                const py = Math.min(pixelEditorCanvas.height - 1, Math.max(0, Math.floor(pt.y)));
+                const d = pxCtx.getImageData(px, py, 1, 1).data;
+                if (d[3] === 0) {
+                    pxTransparentColor.checked = true;
+                    syncTransparentColorUI();
+                    setPixelTool('fill');
+                } else {
+                    const hex = '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+                    pxColorInput.value = hex;
+                    pxTransparentColor.checked = false;
+                    syncTransparentColorUI();
+                    setPixelTool('pencil');
+                }
+                return;
+            }
+
+            pushModalUndo();
+
+            if (pxTool === 'fill') {
+                floodFillModal(pt.x, pt.y, pxColorInput.value, pxTransparentColor.checked);
+                return;
+            }
+
+            pxDrawing = true;
+            pxStartPt = pt;
+            pxLastPt = pt;
+
+            if (pxTool === 'line' || pxTool === 'rect' || pxTool === 'ellipse') {
+                pxSnapshotBeforeStroke = pxCtx.getImageData(0, 0, pixelEditorCanvas.width, pixelEditorCanvas.height);
+                return;
+            }
+
+            const size = Math.max(1, parseInt(pxSizeInput.value, 10) || 4);
+            const eraseLike = pxTool === 'eraser' || pxTransparentColor.checked;
+            pxCtx.save();
+            if (eraseLike) {
+                pxCtx.globalCompositeOperation = 'destination-out';
+                pxCtx.fillStyle = 'rgba(0,0,0,1)';
+            } else {
+                pxCtx.globalCompositeOperation = 'source-over';
+                pxCtx.fillStyle = pxColorInput.value;
+            }
+            pxCtx.beginPath();
+            pxCtx.arc(pt.x, pt.y, size / 2, 0, Math.PI * 2);
+            pxCtx.fill();
+            pxCtx.restore();
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (pxPanDrag && isModalOpen()) {
+                pxPan.x += e.clientX - pxPanDrag.lastClientX;
+                pxPan.y += e.clientY - pxPanDrag.lastClientY;
+                pxPanDrag.lastClientX = e.clientX;
+                pxPanDrag.lastClientY = e.clientY;
+                applyModalTransform();
+                return;
+            }
+
+            if (!pxDrawing || !modalTargetObj) return;
+            const pt = getModalCanvasCoords(e);
+
+            if (pxTool === 'line' || pxTool === 'rect' || pxTool === 'ellipse') {
+                drawModalShapePreview(pt);
+                return;
+            }
+
+            const size = Math.max(1, parseInt(pxSizeInput.value, 10) || 4);
+            const eraseLike = pxTool === 'eraser' || pxTransparentColor.checked;
+            pxCtx.save();
+            if (eraseLike) {
+                pxCtx.globalCompositeOperation = 'destination-out';
+                pxCtx.strokeStyle = 'rgba(0,0,0,1)';
+            } else {
+                pxCtx.globalCompositeOperation = 'source-over';
+                pxCtx.strokeStyle = pxColorInput.value;
+            }
+            pxCtx.lineWidth = size;
+            pxCtx.lineCap = 'round';
+            pxCtx.lineJoin = 'round';
+            pxCtx.beginPath();
+            pxCtx.moveTo(pxLastPt.x, pxLastPt.y);
+            pxCtx.lineTo(pt.x, pt.y);
+            pxCtx.stroke();
+            pxCtx.restore();
+
+            pxLastPt = pt;
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (pxPanDrag) {
+                pxPanDrag = null;
+                updateModalCursor();
+            }
+            if (pxDrawing) {
+                pxDrawing = false;
+                pxSnapshotBeforeStroke = null;
+                pxStartPt = null;
+                pxLastPt = null;
+            }
+        });
+
+        // ==================== ATALHOS DE TECLADO ====================
+
+        function stepKeyboardPan() {
+            if (pressedPanKeys.size === 0) {
+                keyboardPanRaf = null;
+                return;
+            }
+            const speed = pressedPanKeys.has('Shift') ? 14 : 6;
+            if (pressedPanKeys.has('ArrowLeft')) panOffset.x += speed;
+            if (pressedPanKeys.has('ArrowRight')) panOffset.x -= speed;
+            if (pressedPanKeys.has('ArrowUp')) panOffset.y += speed;
+            if (pressedPanKeys.has('ArrowDown')) panOffset.y -= speed;
+            redraw();
+            keyboardPanRaf = requestAnimationFrame(stepKeyboardPan);
+        }
+
+        function stepModalKeyboardPan() {
+            if (pxPressedPanKeys.size === 0 || !isModalOpen()) {
+                pxKeyboardPanRaf = null;
+                return;
+            }
+            const speed = pxPressedPanKeys.has('Shift') ? 16 : 7;
+            if (pxPressedPanKeys.has('ArrowLeft')) pxPan.x += speed;
+            if (pxPressedPanKeys.has('ArrowRight')) pxPan.x -= speed;
+            if (pxPressedPanKeys.has('ArrowUp')) pxPan.y += speed;
+            if (pxPressedPanKeys.has('ArrowDown')) pxPan.y -= speed;
+            applyModalTransform();
+            pxKeyboardPanRaf = requestAnimationFrame(stepModalKeyboardPan);
+        }
+
+        function isTyping() {
+            const tag = document.activeElement?.tagName;
+            return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Control' || e.key === 'Meta') {
+                isCtrlPressed = true;
+                updateCursor();
+                updateModalCursor();
+            }
+
+            if (isModalOpen()) {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeBitmapEditorModal();
+                    return;
+                }
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+                    e.preventDefault();
+                    undoModalStroke();
+                    return;
+                }
+                if (e.code === 'Space' && !isTyping() && document.activeElement?.tagName !== 'BUTTON') {
+                    e.preventDefault();
+                    if (!isSpacePressed) {
+                        isSpacePressed = true;
+                        updateModalCursor();
+                    }
+                    return;
+                }
+                if (!isTyping() && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                    e.preventDefault();
+                    pxPressedPanKeys.add(e.key);
+                    if (e.shiftKey) pxPressedPanKeys.add('Shift');
+                    if (!pxKeyboardPanRaf) pxKeyboardPanRaf = requestAnimationFrame(stepModalKeyboardPan);
+                    return;
+                }
+                if (!isTyping() && !(e.ctrlKey || e.metaKey)) {
+                    if (e.key === '+' || e.key === '=') {
+                        e.preventDefault();
+                        setModalZoom(pxZoom * 1.25);
+                    } else if (e.key === '-' || e.key === '_') {
+                        e.preventDefault();
+                        setModalZoom(pxZoom * 0.8);
+                    } else if (e.key === '0') {
+                        e.preventDefault();
+                        centerAndFitModalView(true);
+                    }
+                }
+                return;
+            }
+
+            if (e.code === 'Space' && !isTyping() && document.activeElement?.tagName !== 'BUTTON') {
+                e.preventDefault();
+                if (!isSpacePressed) {
+                    isSpacePressed = true;
+                    updateCursor();
+                }
+            }
+            if (!isTyping() && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                e.preventDefault();
+                pressedPanKeys.add(e.key);
+                if (e.shiftKey) pressedPanKeys.add('Shift');
+                if (!keyboardPanRaf) keyboardPanRaf = requestAnimationFrame(stepKeyboardPan);
+            }
+            if (e.key === 'Escape' && cropDraft) {
+                cropDraft = null;
+                redraw();
+            }
+            if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+                const k = e.key.toLowerCase();
+                if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+                else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'Control' || e.key === 'Meta') {
+                isCtrlPressed = false;
+                updateCursor();
+                updateModalCursor();
+            }
+            if (e.code === 'Space') {
+                isSpacePressed = false;
+                updateCursor();
+                updateModalCursor();
+            }
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Shift'].includes(e.key)) {
+                pressedPanKeys.delete(e.key);
+                if (pressedPanKeys.size === 0 || (pressedPanKeys.size === 1 && pressedPanKeys.has('Shift'))) {
+                    pressedPanKeys.clear();
+                }
+                pxPressedPanKeys.delete(e.key);
+                if (pxPressedPanKeys.size === 0 || (pxPressedPanKeys.size === 1 && pxPressedPanKeys.has('Shift'))) {
+                    pxPressedPanKeys.clear();
+                }
+            }
+        });
+
+        // ==================== BOTÕES SUPERIORES E INICIALIZAÇÃO ====================
+
+        btnUndo.addEventListener('click', undo);
+        btnRedo.addEventListener('click', redo);
+        btnZoomIn.addEventListener('click', () => setZoom(zoomScale * 1.25));
+        btnZoomOut.addEventListener('click', () => setZoom(zoomScale * 0.8));
+        btnZoomReset.addEventListener('click', resetZoom);
+
+        btnExportJson.addEventListener('click', exportToJsonFile);
+        btnImportJson.addEventListener('click', () => jsonFileInput.click());
+
+        jsonFileInput.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (ev) => {
+                try {
+                    recordHistory();
+                    const parsed = JSON.parse(ev.target.result);
+                    if (parsed.fps) fpsInput.value = parsed.fps;
+                    if (parsed.loopMode) loopModeSelect.value = parsed.loopMode;
+                    await restoreSnapshot(parsed);
+                    showFeedback(`Projeto "${file.name}" carregado.`);
+                } catch (err) {
+                    alert('Arquivo JSON inválido.');
+                }
+            };
+            reader.readAsText(file);
+            jsonFileInput.value = '';
+        });
+
+        btnResetAll.addEventListener('click', () => {
+            if (isAnimating) stopAnimation();
+            recordHistory();
+            baseImages = [];
+            activeBaseId = null;
+            bitmapObjects = [];
+            activeObjectId = null;
+            currentFrameIndex = 0;
+            localStorage.removeItem(STORAGE_KEY);
+            buildTimelineTrack();
+            renderObjectsUI();
+            renderBaseImagesUI();
+            redraw();
+            showFeedback('Tudo reiniciado.');
+        });
+
+        (async function init() {
+            const loaded = await loadFromLocalStorage();
+            if (!loaded) {
+                buildTimelineTrack();
+                renderObjectsUI();
+                renderBaseImagesUI();
+            }
+            updateUndoRedoButtons();
+            redraw();
+        })();
+    </script>
+</body>
+</html>
