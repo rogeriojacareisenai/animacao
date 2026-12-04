@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Animador de Bitmaps - Variantes por Keyframe, Pivô, Editor Pixel e Timeline</title>
+    <title>Animador de Bitmaps - Variantes por Keyframe, Pivô, Onion Skin e Timeline</title>
     <style>
         * {
             box-sizing: border-box;
@@ -143,6 +143,69 @@
             touch-action: none;
         }
 
+        /* Menu de contexto (botão direito) */
+        .context-menu {
+            position: fixed;
+            min-width: 245px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+            padding: 5px;
+            z-index: 10000;
+            display: none;
+            font-size: 12.5px;
+            color: #1e293b;
+            user-select: none;
+        }
+        .context-menu.open {
+            display: block;
+        }
+        .ctx-header {
+            padding: 4px 10px 6px;
+            font-size: 11px;
+            font-weight: bold;
+            color: #64748b;
+            border-bottom: 1px solid #e2e8f0;
+            margin-bottom: 4px;
+        }
+        .ctx-item {
+            width: 100%;
+            background: transparent;
+            color: #1e293b;
+            padding: 7px 10px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            text-align: left;
+            font-size: 12.5px;
+            font-weight: 500;
+        }
+        .ctx-item:hover:not(:disabled) {
+            background: #eff6ff;
+            color: #0056b3;
+        }
+        .ctx-item.danger:hover:not(:disabled) {
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+        .ctx-item:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .ctx-hint {
+            font-size: 10.5px;
+            color: #64748b;
+            font-weight: normal;
+        }
+        .ctx-sep {
+            height: 1px;
+            background: #e2e8f0;
+            margin: 4px 2px;
+        }
+
         /* Timeline & Playback Player */
         .timeline-panel {
             background: #fff;
@@ -217,10 +280,115 @@
             font-weight: bold;
         }
 
+        .onionskin-legend {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 11px;
+            color: #475569;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            padding: 4px 8px;
+        }
+        .legend-chips {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .legend-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: bold;
+        }
+        .dot-onion-start {
+            width: 9px;
+            height: 9px;
+            border-radius: 2px;
+            background: #10b981;
+            display: inline-block;
+        }
+        .dot-onion-end {
+            width: 9px;
+            height: 9px;
+            border-radius: 2px;
+            background: #0ea5e9;
+            display: inline-block;
+        }
+        .dot-frame-end {
+            width: 9px;
+            height: 9px;
+            border-radius: 2px;
+            background: #dc2626;
+            display: inline-block;
+        }
+
         .timeline-track-wrapper {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 3px;
+        }
+
+        /* Régua superior com marcadores arrastáveis (Início Onion Skin, Fim Onion Skin e Fim de Frames em Vermelho) */
+        .timeline-markers-ruler {
+            position: relative;
+            height: 22px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            user-select: none;
+            touch-action: none;
+        }
+        .onion-range-bar {
+            position: absolute;
+            top: 4px;
+            bottom: 4px;
+            background: linear-gradient(90deg, rgba(16, 185, 129, 0.24), rgba(14, 165, 233, 0.24));
+            border-top: 2px solid #10b981;
+            border-bottom: 2px solid #0ea5e9;
+            border-radius: 3px;
+            pointer-events: none;
+        }
+        .timeline-marker {
+            position: absolute;
+            top: 1px;
+            bottom: 1px;
+            width: 16px;
+            transform: translateX(-50%);
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+            color: #ffffff;
+            cursor: ew-resize;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+            z-index: 3;
+            touch-action: none;
+        }
+        .timeline-marker:hover,
+        .timeline-marker.dragging {
+            transform: translateX(-50%) scale(1.12);
+            z-index: 5;
+        }
+        .timeline-marker.marker-onion-start {
+            background: #059669;
+            border: 1px solid #ecfdf5;
+        }
+        .timeline-marker.marker-onion-end {
+            background: #0284c7;
+            border: 1px solid #f0f9ff;
+        }
+        .timeline-marker.marker-frame-limit {
+            background: #dc2626;
+            border: 1px solid #fef2f2;
+            width: 18px;
+            z-index: 4;
         }
 
         .timeline-track {
@@ -254,10 +422,32 @@
         .timeline-cell:hover {
             background: #e2e8f0;
         }
+        .timeline-cell.in-onion-prev {
+            background: rgba(16, 185, 129, 0.16);
+        }
+        .timeline-cell.in-onion-next {
+            background: rgba(14, 165, 233, 0.16);
+        }
+        .timeline-cell.out-of-range {
+            background: #e2e8f0;
+            color: #94a3b8;
+            opacity: 0.55;
+            background-image: repeating-linear-gradient(
+                -45deg,
+                transparent,
+                transparent 4px,
+                rgba(148, 163, 184, 0.25) 4px,
+                rgba(148, 163, 184, 0.25) 8px
+            );
+        }
         .timeline-cell.active-frame {
             background: #007bff;
             color: #fff;
             font-weight: bold;
+            opacity: 1;
+        }
+        .timeline-cell.frame-limit-cell {
+            border-right: 3px solid #dc2626;
         }
         .timeline-cell.has-any-key::before {
             content: '';
@@ -315,6 +505,15 @@
             font-size: 13.5px;
             color: #1e293b;
         }
+        .group-pill {
+            background: #dbeafe;
+            color: #1d4ed8;
+            border: 1px solid #93c5fd;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 2px 7px;
+            border-radius: 999px;
+        }
         .item-list {
             display: flex;
             flex-direction: column;
@@ -333,8 +532,13 @@
             border: 1px solid #e2e8f0;
             font-size: 12.5px;
         }
+        .row-item.in-group {
+            background: #eff6ff;
+            border-color: #60a5fa;
+            box-shadow: inset 3px 0 0 #2563eb;
+        }
         .row-item.active-obj {
-            background: #e7f1ff;
+            background: #dbeafe;
             border-color: #007bff;
         }
         .row-item.hidden-obj {
@@ -460,6 +664,10 @@
             color: #5b21b6;
             border: 1px solid #8b5cf6;
         }
+        .badge-grp {
+            background: #2563eb;
+            color: #ffffff;
+        }
         .item-name {
             overflow: hidden;
             text-overflow: ellipsis;
@@ -483,6 +691,12 @@
             background: #e0f2fe;
             border-color: #0284c7;
             color: #0369a1;
+            font-weight: bold;
+        }
+        .vis-label.onion-active {
+            background: #ecfdf5;
+            border-color: #10b981;
+            color: #065f46;
             font-weight: bold;
         }
         .empty-msg {
@@ -696,6 +910,8 @@
             .toolbar { gap: 8px; }
             .tool-group { gap: 7px; }
             .timeline-track { height: 42px; }
+            .timeline-markers-ruler { height: 28px; }
+            .timeline-marker { width: 22px; }
             .timeline-cell { font-size: 11px; }
             .modal-body { min-height: 45vh; }
         }
@@ -705,7 +921,7 @@
 
     <header class="topbar">
         <div class="topbar-title">
-            <h1>Animador de Bitmaps - Variantes por Keyframe, Pivô, Editor Pixel e Timeline</h1>
+            <h1>Animador de Bitmaps - Variantes por Keyframe, Pivô, Onion Skin e Timeline</h1>
             <span class="status-note" id="saveFeedback"></span>
         </div>
         <div class="topbar-actions">
@@ -742,7 +958,7 @@
             </div>
 
             <div id="instructions">
-                <span id="instructionText">Carregue uma imagem base à direita e recorte partes dela. Duplo clique em um objeto abre o editor de pixels.</span>
+                <span id="instructionText">Clique seleciona; Shift+Clique alterna no grupo; arraste em área vazia para selecionar em grupo. Botão direito abre o menu de camadas.</span>
                 <label class="vis-label" title="Quando ativado, o recorte remove os pixels da imagem original (estilo cut-out)">
                     <input type="checkbox" id="eraseSourceOnCrop" checked>
                     <span>Apagar área da base ao recortar</span>
@@ -763,10 +979,11 @@
                         <button type="button" id="btnNextFrame" class="btn-sm" title="Próximo Quadro">▶</button>
                         <button type="button" id="btnLastFrame" class="btn-sm" title="Último Quadro">⏭</button>
                         <div class="divider"></div>
-                        <button type="button" id="btnSetKeyframe" class="btn-warning" title="Gravar Keyframe no quadro atual para o objeto selecionado">◆ +Keyframe</button>
+                        <button type="button" id="btnSetKeyframe" class="btn-warning" title="Gravar Keyframe no quadro atual para o objeto/grupo selecionado">◆ +Keyframe</button>
                         <button type="button" id="btnDelKeyframe" class="btn-sm btn-danger" title="Remover Keyframe do quadro atual">✕ Keyframe</button>
                         <div class="divider"></div>
-                        <button type="button" id="btnPreviewClean" class="btn-success" title="Reproduzir sem gizmos e sem imagem base de fundo">🎬 Preview Limpo</button>
+                        <button type="button" id="btnOnionSkin" class="btn-sm" title="Ativar/Desativar visualização fantasma (Onion Skin) dos quadros anteriores e posteriores">🧅 Onion Skin</button>
+                        <button type="button" id="btnPreviewClean" class="btn-success" title="Reproduzir sem gizmos, sem onion skin e sem imagem base de fundo">🎬 Preview Limpo</button>
                     </div>
 
                     <div class="timeline-meta">
@@ -778,7 +995,7 @@
                                 <option value="easeInOut">Suave (Ease)</option>
                             </select>
                         </label>
-                        <label title="Total de quadros">
+                        <label title="Total de quadros ativos (também ajustável pelo marcador vermelho na timeline)">
                             Quadros:
                             <input type="number" id="totalFramesInput" class="num-input" min="2" max="150" value="25">
                         </label>
@@ -794,26 +1011,51 @@
                     </div>
                 </div>
 
+                <!-- Barra de marcadores arrastáveis (Início Onion Skin, Fim Onion Skin e Fim de Frames em Vermelho) -->
+                <div class="onionskin-legend">
+                    <div class="legend-chips">
+                        <span class="legend-chip" style="color:#065f46;"><span class="dot-onion-start"></span> Início Onion Skin: <span id="onionStartLabel">Q1</span></span>
+                        <span class="legend-chip" style="color:#0369a1;"><span class="dot-onion-end"></span> Fim Onion Skin: <span id="onionEndLabel">Q1</span></span>
+                        <span class="legend-chip" style="color:#b91c1c;"><span class="dot-frame-end"></span> Término dos Frames: <span id="frameLimitLabel">Q25</span></span>
+                    </div>
+                    <label style="display:inline-flex; align-items:center; gap:5px; font-weight:bold;">
+                        Opac. Onion:
+                        <input type="range" id="onionOpacityRange" min="0.05" max="0.75" step="0.05" value="0.25" style="width:68px;">
+                        <span id="onionOpacityVal">25%</span>
+                    </label>
+                </div>
+
                 <div class="timeline-track-wrapper">
+                    <div class="timeline-markers-ruler" id="timelineMarkersRuler" title="Arraste os marcadores: Verde = início do Onion Skin, Azul = fim do Onion Skin, Vermelho = término da quantidade de frames.">
+                        <div class="onion-range-bar" id="onionRangeBar"></div>
+                        <div class="timeline-marker marker-onion-start" id="markerOnionStart" title="Arraste para definir o quadro inicial do Onion Skin">◀</div>
+                        <div class="timeline-marker marker-onion-end" id="markerOnionEnd" title="Arraste para definir o quadro final do Onion Skin">▶</div>
+                        <div class="timeline-marker marker-frame-limit" id="markerFrameLimit" title="Arraste para definir o término da quantidade de frames">■</div>
+                    </div>
                     <div class="timeline-track" id="timelineTrack" title="Clique ou arraste para navegar. Losangos = keyframes; barra roxa inferior = variante de bitmap no quadro."></div>
                 </div>
             </div>
         </main>
 
         <aside class="sidebar">
-            <!-- Painel de Objetos Recortados -->
+            <!-- Painel de Objetos Recortados / Independentes -->
             <section class="panel">
                 <div class="panel-header">
-                    <strong>Objetos Bitmap (Duplo clique = Editar)</strong>
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                        <strong>Objetos Bitmap (Duplo clique = Editar)</strong>
+                        <span class="group-pill" id="groupCountBadge" style="display:none;">0 no grupo</span>
+                    </div>
                     <div class="tool-group">
+                        <button type="button" id="btnImportObjects" class="btn-sm btn-success" title="Importar um ou vários arquivos separados como objetos independentes">+ Importar Objetos</button>
+                        <input type="file" id="importObjectsInput" accept="image/*" multiple style="display:none;">
                         <button type="button" id="btnEditObjModal" class="btn-sm btn-purple" title="Abrir editor de pixels do objeto selecionado">✎ Editar Bitmap</button>
-                        <button type="button" id="btnDuplicateObj" class="btn-sm" title="Duplicar objeto selecionado">⧉ Duplicar</button>
-                        <button type="button" id="btnFlipObjH" class="btn-sm" title="Espelhar objeto horizontalmente">⇄ Espelhar</button>
-                        <button type="button" id="btnDeleteObj" class="btn-sm btn-danger" title="Excluir objeto selecionado">✕</button>
+                        <button type="button" id="btnDuplicateObj" class="btn-sm" title="Duplicar seleção ou grupo">⧉ Duplicar</button>
+                        <button type="button" id="btnFlipObjH" class="btn-sm" title="Espelhar seleção ou grupo horizontalmente">⇄ Espelhar</button>
+                        <button type="button" id="btnDeleteObj" class="btn-sm btn-danger" title="Excluir seleção ou grupo">✕</button>
                     </div>
                 </div>
                 <div class="item-list" id="objectsList">
-                    <div class="empty-msg" id="emptyObjectsMsg">Nenhum objeto recortado ainda. Carregue uma imagem base abaixo e recorte partes dela.</div>
+                    <div class="empty-msg" id="emptyObjectsMsg">Nenhum objeto ainda. Clique em "+ Importar Objetos" para inserir arquivos independentes ou recorte partes de uma imagem base.</div>
                 </div>
             </section>
 
@@ -833,6 +1075,40 @@
                 </div>
             </section>
         </aside>
+    </div>
+
+    <!-- ==================== MENU DE CONTEXTO (BOTÃO DIREITO) ==================== -->
+    <div class="context-menu" id="contextMenu" role="menu">
+        <div class="ctx-header" id="ctxHeader">Camada / Seleção</div>
+        <button type="button" class="ctx-item" id="ctxBringForward" data-action="bringForward">
+            <span>Trazer à frente</span>
+            <span class="ctx-hint">+1 nível</span>
+        </button>
+        <button type="button" class="ctx-item" id="ctxSendBackward" data-action="sendBackward">
+            <span>Enviar para trás</span>
+            <span class="ctx-hint">−1 nível</span>
+        </button>
+        <button type="button" class="ctx-item" id="ctxBringToFront" data-action="bringToFront">
+            <span>Trazer para o topo</span>
+            <span class="ctx-hint">Acima de todos</span>
+        </button>
+        <button type="button" class="ctx-item" id="ctxSendToBack" data-action="sendToBack">
+            <span>Enviar para o fundo</span>
+            <span class="ctx-hint">Abaixo de todos</span>
+        </button>
+        <div class="ctx-sep"></div>
+        <button type="button" class="ctx-item" id="ctxFlipH" data-action="flipH">
+            <span>Espelhar horizontalmente</span>
+            <span class="ctx-hint" id="ctxFlipHint">Seleção</span>
+        </button>
+        <button type="button" class="ctx-item" id="ctxDuplicate" data-action="duplicate">
+            <span>Duplicar</span>
+            <span class="ctx-hint" id="ctxDupHint">Seleção</span>
+        </button>
+        <button type="button" class="ctx-item danger" id="ctxDelete" data-action="delete">
+            <span>Excluir</span>
+            <span class="ctx-hint" id="ctxDelHint">Seleção</span>
+        </button>
     </div>
 
     <!-- ==================== MODAL DE EDIÇÃO DO BITMAP SELECIONADO ==================== -->
@@ -892,7 +1168,6 @@
                 </div>
             </div>
 
-            <!-- Escolha de escopo ao aplicar: apenas quadro/keyframe atual vs. todos os keyframes -->
             <div class="modal-apply-scope">
                 <strong style="color:#0f172a;">Aplicar alteração para:</strong>
                 <div class="scope-options">
@@ -918,16 +1193,31 @@
     </div>
 
     <script>
-        const STORAGE_KEY = 'bitmap_cutout_animator_v3';
+        const STORAGE_KEY = 'bitmap_cutout_animator_v5';
         const MAX_HISTORY = 50;
         const MIN_ZOOM = 0.25;
         const MAX_ZOOM = 6.0;
+        const MAX_TIMELINE_SLOTS = 150;
 
         const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d');
         const instructionText = document.getElementById('instructionText');
         const saveFeedback = document.getElementById('saveFeedback');
         const eraseSourceOnCrop = document.getElementById('eraseSourceOnCrop');
+
+        // Menu de contexto
+        const contextMenu = document.getElementById('contextMenu');
+        const ctxHeader = document.getElementById('ctxHeader');
+        const ctxBringForward = document.getElementById('ctxBringForward');
+        const ctxSendBackward = document.getElementById('ctxSendBackward');
+        const ctxBringToFront = document.getElementById('ctxBringToFront');
+        const ctxSendToBack = document.getElementById('ctxSendToBack');
+        const ctxFlipH = document.getElementById('ctxFlipH');
+        const ctxDuplicate = document.getElementById('ctxDuplicate');
+        const ctxDelete = document.getElementById('ctxDelete');
+        const ctxFlipHint = document.getElementById('ctxFlipHint');
+        const ctxDupHint = document.getElementById('ctxDupHint');
+        const ctxDelHint = document.getElementById('ctxDelHint');
 
         // Botões de modo
         const modeTransform = document.getElementById('modeTransform');
@@ -949,8 +1239,20 @@
         const btnZoomReset = document.getElementById('btnZoomReset');
         const zoomVal = document.getElementById('zoomVal');
 
-        // Timeline
+        // Timeline e Onion Skin
         const timelineTrack = document.getElementById('timelineTrack');
+        const timelineMarkersRuler = document.getElementById('timelineMarkersRuler');
+        const onionRangeBar = document.getElementById('onionRangeBar');
+        const markerOnionStart = document.getElementById('markerOnionStart');
+        const markerOnionEnd = document.getElementById('markerOnionEnd');
+        const markerFrameLimit = document.getElementById('markerFrameLimit');
+        const onionStartLabel = document.getElementById('onionStartLabel');
+        const onionEndLabel = document.getElementById('onionEndLabel');
+        const frameLimitLabel = document.getElementById('frameLimitLabel');
+        const onionOpacityRange = document.getElementById('onionOpacityRange');
+        const onionOpacityVal = document.getElementById('onionOpacityVal');
+        const btnOnionSkin = document.getElementById('btnOnionSkin');
+
         const frameReadout = document.getElementById('frameReadout');
         const easingSelect = document.getElementById('easingSelect');
         const totalFramesInput = document.getElementById('totalFramesInput');
@@ -968,6 +1270,9 @@
         // Painéis laterais
         const objectsList = document.getElementById('objectsList');
         const emptyObjectsMsg = document.getElementById('emptyObjectsMsg');
+        const groupCountBadge = document.getElementById('groupCountBadge');
+        const btnImportObjects = document.getElementById('btnImportObjects');
+        const importObjectsInput = document.getElementById('importObjectsInput');
         const btnEditObjModal = document.getElementById('btnEditObjModal');
         const btnDuplicateObj = document.getElementById('btnDuplicateObj');
         const btnFlipObjH = document.getElementById('btnFlipObjH');
@@ -1021,11 +1326,13 @@
 
         let bitmapObjects = [];
         let activeObjectId = null;
+        let selectedObjectIds = new Set();
         let objectCounter = 1;
 
         let editMode = 'transform';
         let dragState = null;
         let cropDraft = null;
+        let selectionMarquee = null;
 
         let zoomScale = 1.0;
         let panOffset = { x: 0, y: 0 };
@@ -1034,9 +1341,17 @@
         const pressedPanKeys = new Set();
         let keyboardPanRaf = null;
 
-        let totalFrames = 25;
+        // Timeline, limites e Onion Skin
+        let timelineCapacity = 30;      // Quantidade total de slots visíveis na régua
+        let totalFrames = 25;           // Quantidade de frames ativos (marcador vermelho)
         let currentFrameIndex = 0;
         let isTimelineScrubbing = false;
+
+        let onionSkinEnabled = true;
+        let onionSkinStartFrame = 0;    // Marcador verde (início do intervalo do Onion Skin)
+        let onionSkinEndFrame = 4;      // Marcador azul (fim do intervalo do Onion Skin)
+        let onionSkinOpacity = 0.25;
+        let activeMarkerDrag = null;    // 'onionStart' | 'onionEnd' | 'frameLimit'
 
         let isAnimating = false;
         let cleanPreviewMode = false;
@@ -1048,7 +1363,7 @@
         let undoStack = [];
         let redoStack = [];
 
-        // Estado do Modal de Edição de Pixel (inclui Zoom e Pan próprios)
+        // Estado do Modal de Edição de Pixel
         let modalTargetObj = null;
         let modalTargetFrame = 0;
         let pxTool = 'pencil';
@@ -1066,6 +1381,10 @@
         let pxTouchPanPointerId = null;
         const pxPressedPanKeys = new Set();
         let pxKeyboardPanRaf = null;
+
+        // Cache offscreen para tingimento sutil do Onion Skin (anterior esverdeado / posterior azulado)
+        const onionTintCanvas = document.createElement('canvas');
+        const onionTintCtx = onionTintCanvas.getContext('2d');
 
         function isModalOpen() {
             return bitmapEditorModal.classList.contains('open');
@@ -1092,6 +1411,182 @@
         function getActiveObject() {
             if (bitmapObjects.length === 0) return null;
             return bitmapObjects.find(o => o.id === activeObjectId) || null;
+        }
+
+        // ==================== SINCRONIZAÇÃO DE LIMITES E ONION SKIN ====================
+
+        function syncTimelineBounds() {
+            totalFrames = Math.min(MAX_TIMELINE_SLOTS, Math.max(2, Math.round(totalFrames)));
+            timelineCapacity = Math.min(MAX_TIMELINE_SLOTS, Math.max(totalFrames + 5, timelineCapacity));
+            if (timelineCapacity > MAX_TIMELINE_SLOTS) timelineCapacity = MAX_TIMELINE_SLOTS;
+
+            totalFramesInput.value = totalFrames;
+            if (currentFrameIndex >= totalFrames) {
+                currentFrameIndex = totalFrames - 1;
+            }
+
+            onionSkinStartFrame = Math.max(0, Math.min(totalFrames - 1, Math.round(onionSkinStartFrame)));
+            onionSkinEndFrame = Math.max(0, Math.min(totalFrames - 1, Math.round(onionSkinEndFrame)));
+            if (onionSkinStartFrame > onionSkinEndFrame) {
+                const tmp = onionSkinStartFrame;
+                onionSkinStartFrame = onionSkinEndFrame;
+                onionSkinEndFrame = tmp;
+            }
+        }
+
+        function updateOnionSkinButtonUI() {
+            btnOnionSkin.classList.toggle('active-btn', onionSkinEnabled);
+            btnOnionSkin.textContent = onionSkinEnabled ? '🧅 Onion Skin: ON' : '🧅 Onion Skin: OFF';
+            onionOpacityVal.textContent = `${Math.round(onionSkinOpacity * 100)}%`;
+        }
+
+        btnOnionSkin.addEventListener('click', () => {
+            onionSkinEnabled = !onionSkinEnabled;
+            updateOnionSkinButtonUI();
+            persistToLocalStorage();
+            redraw();
+        });
+
+        onionOpacityRange.addEventListener('input', (e) => {
+            onionSkinOpacity = parseFloat(e.target.value) || 0.25;
+            onionOpacityVal.textContent = `${Math.round(onionSkinOpacity * 100)}%`;
+            persistToLocalStorage();
+            redraw();
+        });
+
+        // ==================== GERENCIAMENTO DE SELEÇÃO E GRUPO ====================
+
+        function syncSelectionConsistency() {
+            const validIds = new Set(bitmapObjects.map(o => o.id));
+            selectedObjectIds.forEach(id => {
+                if (!validIds.has(id)) selectedObjectIds.delete(id);
+            });
+            if (activeObjectId !== null && !validIds.has(activeObjectId)) {
+                activeObjectId = null;
+            }
+            if (activeObjectId !== null && !selectedObjectIds.has(activeObjectId)) {
+                selectedObjectIds.add(activeObjectId);
+            }
+            if (activeObjectId === null && selectedObjectIds.size > 0) {
+                const firstId = selectedObjectIds.values().next().value;
+                activeObjectId = firstId;
+            }
+        }
+
+        function selectSingleObject(objId) {
+            selectedObjectIds.clear();
+            if (objId !== null && objId !== undefined) {
+                activeObjectId = objId;
+                selectedObjectIds.add(objId);
+            } else {
+                activeObjectId = null;
+            }
+        }
+
+        function toggleObjectInGroup(objId) {
+            if (selectedObjectIds.has(objId)) {
+                selectedObjectIds.delete(objId);
+                if (activeObjectId === objId) {
+                    activeObjectId = selectedObjectIds.size > 0
+                        ? selectedObjectIds.values().next().value
+                        : null;
+                }
+            } else {
+                selectedObjectIds.add(objId);
+                activeObjectId = objId;
+            }
+        }
+
+        function getSelectedObjectsInLayerOrder() {
+            syncSelectionConsistency();
+            return bitmapObjects.filter(o => selectedObjectIds.has(o.id) && o.visible);
+        }
+
+        function getAllSelectedObjectsInLayerOrder() {
+            syncSelectionConsistency();
+            return bitmapObjects.filter(o => selectedObjectIds.has(o.id));
+        }
+
+        function getObjectLocalCorners(obj) {
+            const left = -obj.pivotX;
+            const right = obj.width - obj.pivotX;
+            const top = -obj.pivotY;
+            const bottom = obj.height - obj.pivotY;
+            return [
+                { lx: left, ly: top },
+                { lx: right, ly: top },
+                { lx: right, ly: bottom },
+                { lx: left, ly: bottom }
+            ];
+        }
+
+        function getObjectWorldAABB(obj, tr) {
+            const corners = getObjectLocalCorners(obj).map(c => objectLocalToWorld(c.lx, c.ly, tr));
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            corners.forEach(p => {
+                if (p.x < minX) minX = p.x;
+                if (p.y < minY) minY = p.y;
+                if (p.x > maxX) maxX = p.x;
+                if (p.y > maxY) maxY = p.y;
+            });
+            return { minX, minY, maxX, maxY };
+        }
+
+        function computeGroupBounds(groupObjs, frameIdx) {
+            if (!groupObjs || groupObjs.length === 0) return null;
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            let sumPivotX = 0, sumPivotY = 0;
+
+            groupObjs.forEach(obj => {
+                const tr = getInterpolatedTransform(obj, frameIdx);
+                const box = getObjectWorldAABB(obj, tr);
+                if (box.minX < minX) minX = box.minX;
+                if (box.minY < minY) minY = box.minY;
+                if (box.maxX > maxX) maxX = box.maxX;
+                if (box.maxY > maxY) maxY = box.maxY;
+                sumPivotX += tr.x;
+                sumPivotY += tr.y;
+            });
+
+            const bboxCenterX = (minX + maxX) / 2;
+            const bboxCenterY = (minY + maxY) / 2;
+            const centerX = groupObjs.length > 1 ? sumPivotX / groupObjs.length : bboxCenterX;
+            const centerY = groupObjs.length > 1 ? sumPivotY / groupObjs.length : bboxCenterY;
+
+            return {
+                minX,
+                minY,
+                maxX,
+                maxY,
+                width: Math.max(1, maxX - minX),
+                height: Math.max(1, maxY - minY),
+                centerX,
+                centerY,
+                bboxCenterX,
+                bboxCenterY
+            };
+        }
+
+        function getGroupGizmoHandles(bounds) {
+            const { minX, minY, maxX, maxY, centerX, centerY } = bounds;
+            const tl = { x: minX, y: minY };
+            const tr = { x: maxX, y: minY };
+            const br = { x: maxX, y: maxY };
+            const bl = { x: minX, y: maxY };
+            const topMid = { x: (minX + maxX) / 2, y: minY };
+            const rot = { x: topMid.x, y: minY - 26 / zoomScale };
+            return { tl, tr, br, bl, topMid, rot, center: { x: centerX, y: centerY } };
+        }
+
+        function hitTestGroupGizmo(bounds, worldX, worldY) {
+            const h = getGroupGizmoHandles(bounds);
+            const r = 9.5 / zoomScale;
+            if (Math.hypot(worldX - h.rot.x, worldY - h.rot.y) <= r * 1.25) return 'group-rotate';
+            if (Math.hypot(worldX - h.tl.x, worldY - h.tl.y) <= r) return 'group-scale-tl';
+            if (Math.hypot(worldX - h.tr.x, worldY - h.tr.y) <= r) return 'group-scale-tr';
+            if (Math.hypot(worldX - h.br.x, worldY - h.br.y) <= r) return 'group-scale-br';
+            if (Math.hypot(worldX - h.bl.x, worldY - h.bl.y) <= r) return 'group-scale-bl';
+            return null;
         }
 
         // ==================== VARIANTES DE BITMAP POR QUADRO / KEYFRAME ====================
@@ -1244,13 +1739,21 @@
         }
 
         function buildSnapshot() {
+            syncSelectionConsistency();
+            syncTimelineBounds();
             return {
                 activeBaseId,
                 baseCounter,
                 activeObjectId,
+                selectedObjectIds: Array.from(selectedObjectIds),
                 objectCounter,
+                timelineCapacity,
                 totalFrames,
                 currentFrameIndex,
+                onionSkinEnabled,
+                onionSkinStartFrame,
+                onionSkinEndFrame,
+                onionSkinOpacity,
                 baseImages: baseImages.map(b => ({
                     id: b.id,
                     name: b.name,
@@ -1301,10 +1804,21 @@
             activeBaseId = snap.activeBaseId;
             baseCounter = snap.baseCounter;
             activeObjectId = snap.activeObjectId;
+            selectedObjectIds = new Set(Array.isArray(snap.selectedObjectIds) ? snap.selectedObjectIds : (activeObjectId ? [activeObjectId] : []));
             objectCounter = snap.objectCounter;
-            totalFrames = snap.totalFrames;
-            totalFramesInput.value = totalFrames;
-            currentFrameIndex = Math.min(totalFrames - 1, Math.max(0, snap.currentFrameIndex));
+            totalFrames = snap.totalFrames || 25;
+            timelineCapacity = snap.timelineCapacity || Math.max(30, totalFrames + 5);
+            currentFrameIndex = Math.min(totalFrames - 1, Math.max(0, snap.currentFrameIndex || 0));
+
+            if (typeof snap.onionSkinEnabled === 'boolean') onionSkinEnabled = snap.onionSkinEnabled;
+            if (typeof snap.onionSkinStartFrame === 'number') onionSkinStartFrame = snap.onionSkinStartFrame;
+            if (typeof snap.onionSkinEndFrame === 'number') onionSkinEndFrame = snap.onionSkinEndFrame;
+            if (typeof snap.onionSkinOpacity === 'number') {
+                onionSkinOpacity = snap.onionSkinOpacity;
+                onionOpacityRange.value = onionSkinOpacity;
+            }
+            syncTimelineBounds();
+            updateOnionSkinButtonUI();
 
             baseImages = await Promise.all(snap.baseImages.map(async (b) => {
                 const img = await loadImageElement(b.dataUrl);
@@ -1333,6 +1847,7 @@
                 return { ...o, img, bitmapOverrides: restoredOverrides };
             }));
 
+            syncSelectionConsistency();
             buildTimelineTrack();
             renderObjectsUI();
             renderBaseImagesUI();
@@ -1343,6 +1858,7 @@
 
         async function undo() {
             if (undoStack.length === 0 || isAnimating) return;
+            hideContextMenu();
             redoStack.push(buildSnapshot());
             await restoreSnapshot(undoStack.pop());
             showFeedback('Desfeito (Ctrl+Z).');
@@ -1350,6 +1866,7 @@
 
         async function redo() {
             if (redoStack.length === 0 || isAnimating) return;
+            hideContextMenu();
             undoStack.push(buildSnapshot());
             await restoreSnapshot(redoStack.pop());
             showFeedback('Refeito (Ctrl+Y).');
@@ -1360,7 +1877,7 @@
         function persistToLocalStorage() {
             try {
                 const payload = {
-                    version: 3,
+                    version: 5,
                     savedAt: new Date().toISOString(),
                     fps: parseInt(fpsInput.value, 10) || 18,
                     loopMode: loopModeSelect.value,
@@ -1387,7 +1904,7 @@
 
         function exportToJsonFile() {
             const payload = {
-                version: 3,
+                version: 5,
                 savedAt: new Date().toISOString(),
                 fps: parseInt(fpsInput.value, 10) || 18,
                 loopMode: loopModeSelect.value,
@@ -1520,7 +2037,7 @@
             return null;
         }
 
-        // ==================== RECORTE DE BITMAP (RETANGULAR E LAÇO) ====================
+        // ==================== RECORTE E IMPORTAÇÃO DE OBJETOS INDEPENDENTES ====================
 
         function createBitmapObjectFromCrop(cropCanvas, worldCenterX, worldCenterY, customName = null) {
             const dataUrl = cropCanvas.toDataURL('image/png');
@@ -1556,9 +2073,95 @@
             img.src = dataUrl;
 
             bitmapObjects.push(obj);
-            activeObjectId = obj.id;
+            selectSingleObject(obj.id);
             return obj;
         }
+
+        function readFileAsIndependentObject(file, indexOffset = 0) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxDim = Math.min(canvas.width * 0.65, canvas.height * 0.65);
+                        const ratio = Math.min(1, maxDim / Math.max(img.width, img.height, 1));
+                        const w = Math.max(1, Math.round(img.width * ratio));
+                        const h = Math.max(1, Math.round(img.height * ratio));
+
+                        const off = document.createElement('canvas');
+                        off.width = w;
+                        off.height = h;
+                        off.getContext('2d').drawImage(img, 0, 0, w, h);
+
+                        const dataUrl = off.toDataURL('image/png');
+                        const objImg = new Image();
+                        objImg.src = dataUrl;
+
+                        const id = objectCounter++;
+                        const cleanName = file.name.replace(/\.[^/.]+$/, '').trim() || `Objeto ${id}`;
+                        const spread = indexOffset * 22;
+                        const centerX = Math.round(canvas.width / 2 + spread);
+                        const centerY = Math.round(canvas.height / 2 + spread);
+
+                        resolve({
+                            id,
+                            name: cleanName,
+                            dataUrl,
+                            img: objImg,
+                            bitmapOverrides: {},
+                            width: w,
+                            height: h,
+                            pivotX: w / 2,
+                            pivotY: h / 2,
+                            visible: true,
+                            keyframes: {
+                                [currentFrameIndex]: {
+                                    x: centerX,
+                                    y: centerY,
+                                    rotation: 0,
+                                    scaleX: 1,
+                                    scaleY: 1,
+                                    opacity: 1,
+                                    easing: 'linear'
+                                }
+                            }
+                        });
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        btnImportObjects.addEventListener('click', () => importObjectsInput.click());
+
+        importObjectsInput.addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files || []);
+            importObjectsInput.value = '';
+            if (files.length === 0) return;
+
+            if (isAnimating) stopAnimation();
+            recordHistory();
+
+            const created = await Promise.all(
+                files.map((file, idx) => readFileAsIndependentObject(file, idx))
+            );
+
+            bitmapObjects.push(...created);
+            selectSingleObject(created[created.length - 1].id);
+
+            setEditMode('transform');
+            buildTimelineTrack();
+            renderObjectsUI();
+            persistToLocalStorage();
+            redraw();
+
+            showFeedback(
+                created.length === 1
+                    ? `"${created[0].name}" inserido como objeto independente.`
+                    : `${created.length} arquivos inseridos como objetos independentes.`
+            );
+        });
 
         function executeRectCrop(rectWorld) {
             const base = getActiveBaseImage();
@@ -1754,11 +2357,40 @@
             showFeedback(`"${obj.name}" adicionado como objeto animável.`);
         });
 
-        // ==================== TIMELINE E REPRODUÇÃO ====================
+        // ==================== TIMELINE E MARCADORES ARRASTÁVEIS ====================
+
+        function slotIndexToPercent(frameIdx) {
+            return ((frameIdx + 0.5) / timelineCapacity) * 100;
+        }
+
+        function updateTimelineMarkersUI() {
+            syncTimelineBounds();
+            const startPct = slotIndexToPercent(onionSkinStartFrame);
+            const endPct = slotIndexToPercent(onionSkinEndFrame);
+            const limitPct = ((totalFrames) / timelineCapacity) * 100;
+
+            markerOnionStart.style.left = `${startPct}%`;
+            markerOnionEnd.style.left = `${endPct}%`;
+            markerFrameLimit.style.left = `${Math.min(99.5, limitPct)}%`;
+
+            const leftEdgePct = (onionSkinStartFrame / timelineCapacity) * 100;
+            const rightEdgePct = ((onionSkinEndFrame + 1) / timelineCapacity) * 100;
+            onionRangeBar.style.left = `${leftEdgePct}%`;
+            onionRangeBar.style.width = `${Math.max(0.5, rightEdgePct - leftEdgePct)}%`;
+
+            onionStartLabel.textContent = `Q${onionSkinStartFrame + 1}`;
+            onionEndLabel.textContent = `Q${onionSkinEndFrame + 1}`;
+            frameLimitLabel.textContent = `Q${totalFrames}`;
+
+            markerOnionStart.title = `Início do Onion Skin: Quadro ${onionSkinStartFrame + 1} (arraste para ajustar)`;
+            markerOnionEnd.title = `Fim do Onion Skin: Quadro ${onionSkinEndFrame + 1} (arraste para ajustar)`;
+            markerFrameLimit.title = `Término da quantidade de frames: ${totalFrames} quadros (arraste para redimensionar)`;
+        }
 
         function buildTimelineTrack() {
+            syncTimelineBounds();
             timelineTrack.innerHTML = '';
-            const showNumbers = totalFrames <= 35;
+            const showNumbers = timelineCapacity <= 38;
             const activeObj = getActiveObject();
             const activeOverrides = activeObj ? ensureBitmapOverrides(activeObj) : {};
 
@@ -1767,21 +2399,34 @@
                 Object.keys(o.keyframes).forEach(k => allKeyFrames.add(Number(k)));
             });
 
-            for (let i = 0; i < totalFrames; i++) {
+            for (let i = 0; i < timelineCapacity; i++) {
                 const cell = document.createElement('div');
                 cell.className = 'timeline-cell';
-                if (i === currentFrameIndex) cell.classList.add('active-frame');
-                if (allKeyFrames.has(i)) cell.classList.add('has-any-key');
-                if (activeObj && activeObj.keyframes[i]) cell.classList.add('has-obj-key');
-                if (activeOverrides[i]) {
-                    cell.classList.add('has-bitmap-variant');
-                    cell.title = `Quadro ${i + 1} / ${totalFrames} — Possui variante de bitmap própria`;
+
+                if (i >= totalFrames) {
+                    cell.classList.add('out-of-range');
+                    cell.title = `Quadro ${i + 1} (fora do limite de ${totalFrames} quadros — arraste o marcador vermelho para expandir)`;
                 } else {
-                    cell.title = `Quadro ${i + 1} / ${totalFrames}`;
+                    if (onionSkinEnabled && i >= onionSkinStartFrame && i <= onionSkinEndFrame && i !== currentFrameIndex) {
+                        cell.classList.add(i < currentFrameIndex ? 'in-onion-prev' : 'in-onion-next');
+                    }
+                    if (i === currentFrameIndex) cell.classList.add('active-frame');
+                    if (i === totalFrames - 1) cell.classList.add('frame-limit-cell');
+                    if (allKeyFrames.has(i)) cell.classList.add('has-any-key');
+                    if (activeObj && activeObj.keyframes[i]) cell.classList.add('has-obj-key');
+                    if (activeOverrides[i]) {
+                        cell.classList.add('has-bitmap-variant');
+                        cell.title = `Quadro ${i + 1} / ${totalFrames} — Possui variante de bitmap própria`;
+                    } else {
+                        cell.title = `Quadro ${i + 1} / ${totalFrames}`;
+                    }
                 }
+
                 if (showNumbers) cell.textContent = i + 1;
                 timelineTrack.appendChild(cell);
             }
+
+            updateTimelineMarkersUI();
             updateTimelineReadout();
         }
 
@@ -1807,12 +2452,38 @@
             redraw();
         }
 
-        function scrubTimelineFromClientX(clientX) {
+        function getSlotIndexFromClientX(clientX) {
             const rect = timelineTrack.getBoundingClientRect();
-            if (rect.width <= 0) return;
+            if (rect.width <= 0) return 0;
             const ratio = Math.min(0.999999, Math.max(0, (clientX - rect.left) / rect.width));
-            setCurrentFrame(Math.floor(ratio * totalFrames));
+            return Math.floor(ratio * timelineCapacity);
         }
+
+        function scrubTimelineFromClientX(clientX) {
+            const slot = getSlotIndexFromClientX(clientX);
+            setCurrentFrame(Math.min(totalFrames - 1, slot));
+        }
+
+        // Arraste dos 3 marcadores (Início Onion Skin, Fim Onion Skin, Fim de Frames em Vermelho)
+        function startMarkerDrag(type, markerEl, e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (isAnimating) stopAnimation();
+            recordHistory();
+            activeMarkerDrag = { type, markerEl };
+            markerEl.classList.add('dragging');
+        }
+
+        markerOnionStart.addEventListener('pointerdown', (e) => startMarkerDrag('onionStart', markerOnionStart, e));
+        markerOnionEnd.addEventListener('pointerdown', (e) => startMarkerDrag('onionEnd', markerOnionEnd, e));
+        markerFrameLimit.addEventListener('pointerdown', (e) => startMarkerDrag('frameLimit', markerFrameLimit, e));
+
+        timelineMarkersRuler.addEventListener('pointerdown', (e) => {
+            if (e.target !== timelineMarkersRuler && e.target !== onionRangeBar) return;
+            if (isAnimating) stopAnimation();
+            const slot = getSlotIndexFromClientX(e.clientX);
+            setCurrentFrame(Math.min(totalFrames - 1, slot));
+        });
 
         timelineTrack.addEventListener('pointerdown', (e) => {
             if (e.button !== 0) return;
@@ -1822,10 +2493,62 @@
         });
 
         window.addEventListener('pointermove', (e) => {
-            if (isTimelineScrubbing) scrubTimelineFromClientX(e.clientX);
+            if (activeMarkerDrag) {
+                const rect = timelineMarkersRuler.getBoundingClientRect();
+                if (rect.width <= 0) return;
+                const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+
+                if (activeMarkerDrag.type === 'onionStart') {
+                    const slot = Math.min(totalFrames - 1, Math.max(0, Math.floor(ratio * timelineCapacity)));
+                    onionSkinStartFrame = Math.min(slot, onionSkinEndFrame);
+                    if (!onionSkinEnabled) {
+                        onionSkinEnabled = true;
+                        updateOnionSkinButtonUI();
+                    }
+                    buildTimelineTrack();
+                    redraw();
+                } else if (activeMarkerDrag.type === 'onionEnd') {
+                    const slot = Math.min(totalFrames - 1, Math.max(0, Math.floor(ratio * timelineCapacity)));
+                    onionSkinEndFrame = Math.max(slot, onionSkinStartFrame);
+                    if (!onionSkinEnabled) {
+                        onionSkinEnabled = true;
+                        updateOnionSkinButtonUI();
+                    }
+                    buildTimelineTrack();
+                    redraw();
+                } else if (activeMarkerDrag.type === 'frameLimit') {
+                    let newTotal = Math.round(ratio * timelineCapacity);
+                    // Permite expandir suavemente ao arrastar até a borda direita
+                    if (ratio >= 0.98 && timelineCapacity < MAX_TIMELINE_SLOTS) {
+                        timelineCapacity = Math.min(MAX_TIMELINE_SLOTS, timelineCapacity + 5);
+                        newTotal = timelineCapacity - 2;
+                    }
+                    totalFrames = Math.min(MAX_TIMELINE_SLOTS, Math.max(2, newTotal));
+                    syncTimelineBounds();
+                    buildTimelineTrack();
+                    renderObjectsUI();
+                    redraw();
+                }
+                return;
+            }
+
+            if (isTimelineScrubbing) {
+                scrubTimelineFromClientX(e.clientX);
+            }
         });
 
         window.addEventListener('pointerup', () => {
+            if (activeMarkerDrag) {
+                activeMarkerDrag.markerEl.classList.remove('dragging');
+                const finishedType = activeMarkerDrag.type;
+                activeMarkerDrag = null;
+                persistToLocalStorage();
+                if (finishedType === 'frameLimit') {
+                    showFeedback(`Término da animação ajustado para ${totalFrames} quadros.`);
+                } else {
+                    showFeedback(`Intervalo do Onion Skin: Q${onionSkinStartFrame + 1} até Q${onionSkinEndFrame + 1}.`);
+                }
+            }
             if (isTimelineScrubbing) {
                 isTimelineScrubbing = false;
                 persistToLocalStorage();
@@ -1835,19 +2558,22 @@
         totalFramesInput.addEventListener('change', () => {
             let val = parseInt(totalFramesInput.value, 10);
             if (isNaN(val)) val = 25;
-            totalFrames = Math.min(150, Math.max(2, val));
-            totalFramesInput.value = totalFrames;
-            if (currentFrameIndex >= totalFrames) currentFrameIndex = totalFrames - 1;
+            recordHistory();
+            totalFrames = Math.min(MAX_TIMELINE_SLOTS, Math.max(2, val));
+            if (totalFrames >= timelineCapacity) {
+                timelineCapacity = Math.min(MAX_TIMELINE_SLOTS, totalFrames + 5);
+            }
+            syncTimelineBounds();
             buildTimelineTrack();
             persistToLocalStorage();
             redraw();
         });
 
         easingSelect.addEventListener('change', () => {
-            const obj = getActiveObject();
-            if (!obj) return;
+            const targets = getAllSelectedObjectsInLayerOrder();
+            if (targets.length === 0) return;
             recordHistory();
-            setObjectKeyframe(obj, currentFrameIndex, { easing: easingSelect.value });
+            targets.forEach(obj => setObjectKeyframe(obj, currentFrameIndex, { easing: easingSelect.value }));
             buildTimelineTrack();
             persistToLocalStorage();
         });
@@ -1864,25 +2590,33 @@
         btnLastFrame.addEventListener('click', () => { if (isAnimating) stopAnimation(); setCurrentFrame(totalFrames - 1); });
 
         btnSetKeyframe.addEventListener('click', () => {
-            const obj = getActiveObject();
-            if (!obj) {
-                showFeedback('Selecione um objeto para adicionar keyframe.');
+            const targets = getAllSelectedObjectsInLayerOrder();
+            if (targets.length === 0) {
+                showFeedback('Selecione um objeto ou grupo para adicionar keyframe.');
                 return;
             }
             recordHistory();
-            setObjectKeyframe(obj, currentFrameIndex);
+            targets.forEach(obj => setObjectKeyframe(obj, currentFrameIndex));
             buildTimelineTrack();
             renderObjectsUI();
             persistToLocalStorage();
             redraw();
-            showFeedback(`Keyframe gravado no Quadro ${currentFrameIndex + 1} para "${obj.name}".`);
+            showFeedback(
+                targets.length > 1
+                    ? `Keyframe gravado no Quadro ${currentFrameIndex + 1} para ${targets.length} objetos do grupo.`
+                    : `Keyframe gravado no Quadro ${currentFrameIndex + 1} para "${targets[0].name}".`
+            );
         });
 
         btnDelKeyframe.addEventListener('click', () => {
-            const obj = getActiveObject();
-            if (!obj) return;
+            const targets = getAllSelectedObjectsInLayerOrder();
+            if (targets.length === 0) return;
             recordHistory();
-            if (deleteObjectKeyframe(obj, currentFrameIndex)) {
+            let removed = 0;
+            targets.forEach(obj => {
+                if (deleteObjectKeyframe(obj, currentFrameIndex)) removed++;
+            });
+            if (removed > 0) {
                 buildTimelineTrack();
                 renderObjectsUI();
                 persistToLocalStorage();
@@ -1933,6 +2667,7 @@
         }
 
         function startAnimation(clean = false) {
+            hideContextMenu();
             isAnimating = true;
             cleanPreviewMode = clean;
             lastFrameTimestamp = 0;
@@ -1971,10 +2706,270 @@
             else stopAnimation();
         });
 
+        // ==================== AÇÕES DE CAMADA E GRUPO (MENU DE CONTEXTO E BOTÕES) ====================
+
+        function bringForwardSelection() {
+            const selected = getAllSelectedObjectsInLayerOrder();
+            if (selected.length === 0 || bitmapObjects.length < 2) return;
+            recordHistory();
+            for (let i = bitmapObjects.length - 2; i >= 0; i--) {
+                const cur = bitmapObjects[i];
+                const nxt = bitmapObjects[i + 1];
+                if (selectedObjectIds.has(cur.id) && !selectedObjectIds.has(nxt.id)) {
+                    [bitmapObjects[i], bitmapObjects[i + 1]] = [nxt, cur];
+                }
+            }
+            renderObjectsUI();
+            persistToLocalStorage();
+            redraw();
+            showFeedback(selected.length > 1 ? 'Grupo trazido 1 nível à frente.' : `"${selected[0].name}" trazido 1 nível à frente.`);
+        }
+
+        function sendBackwardSelection() {
+            const selected = getAllSelectedObjectsInLayerOrder();
+            if (selected.length === 0 || bitmapObjects.length < 2) return;
+            recordHistory();
+            for (let i = 1; i < bitmapObjects.length; i++) {
+                const prev = bitmapObjects[i - 1];
+                const cur = bitmapObjects[i];
+                if (selectedObjectIds.has(cur.id) && !selectedObjectIds.has(prev.id)) {
+                    [bitmapObjects[i - 1], bitmapObjects[i]] = [cur, prev];
+                }
+            }
+            renderObjectsUI();
+            persistToLocalStorage();
+            redraw();
+            showFeedback(selected.length > 1 ? 'Grupo enviado 1 nível para trás.' : `"${selected[0].name}" enviado 1 nível para trás.`);
+        }
+
+        function bringToFrontSelection() {
+            const selected = getAllSelectedObjectsInLayerOrder();
+            if (selected.length === 0 || bitmapObjects.length < 2) return;
+            recordHistory();
+            const nonSelected = bitmapObjects.filter(o => !selectedObjectIds.has(o.id));
+            const selOrdered = bitmapObjects.filter(o => selectedObjectIds.has(o.id));
+            bitmapObjects = [...nonSelected, ...selOrdered];
+            renderObjectsUI();
+            persistToLocalStorage();
+            redraw();
+            showFeedback(selected.length > 1 ? 'Grupo trazido para o topo.' : `"${selected[0].name}" trazido para o topo.`);
+        }
+
+        function sendToBackSelection() {
+            const selected = getAllSelectedObjectsInLayerOrder();
+            if (selected.length === 0 || bitmapObjects.length < 2) return;
+            recordHistory();
+            const selOrdered = bitmapObjects.filter(o => selectedObjectIds.has(o.id));
+            const nonSelected = bitmapObjects.filter(o => !selectedObjectIds.has(o.id));
+            bitmapObjects = [...selOrdered, ...nonSelected];
+            renderObjectsUI();
+            persistToLocalStorage();
+            redraw();
+            showFeedback(selected.length > 1 ? 'Grupo enviado para o fundo.' : `"${selected[0].name}" enviado para o fundo.`);
+        }
+
+        function flipHorizontalSelection() {
+            const selected = getAllSelectedObjectsInLayerOrder();
+            if (selected.length === 0) {
+                showFeedback('Selecione um objeto ou grupo para espelhar.');
+                return;
+            }
+            recordHistory();
+            if (selected.length === 1) {
+                const obj = selected[0];
+                const tr = getInterpolatedTransform(obj, currentFrameIndex);
+                setObjectKeyframe(obj, currentFrameIndex, { scaleX: -tr.scaleX });
+                showFeedback(`"${obj.name}" espelhado horizontalmente.`);
+            } else {
+                const bounds = computeGroupBounds(selected.filter(o => o.visible), currentFrameIndex) || computeGroupBounds(selected, currentFrameIndex);
+                const cx = bounds ? bounds.centerX : 0;
+                selected.forEach(obj => {
+                    const tr = getInterpolatedTransform(obj, currentFrameIndex);
+                    const newX = cx - (tr.x - cx);
+                    setObjectKeyframe(obj, currentFrameIndex, {
+                        x: newX,
+                        rotation: -tr.rotation,
+                        scaleX: -tr.scaleX
+                    });
+                });
+                showFeedback(`${selected.length} objetos do grupo espelhados horizontalmente.`);
+            }
+            buildTimelineTrack();
+            renderObjectsUI();
+            persistToLocalStorage();
+            redraw();
+        }
+
+        function duplicateSelection() {
+            const selected = getAllSelectedObjectsInLayerOrder();
+            if (selected.length === 0) {
+                showFeedback('Selecione um objeto ou grupo para duplicar.');
+                return;
+            }
+            recordHistory();
+            const newIds = [];
+            selected.forEach((obj) => {
+                const id = objectCounter++;
+                const clonedKeyframes = JSON.parse(JSON.stringify(obj.keyframes));
+                Object.values(clonedKeyframes).forEach(k => {
+                    k.x += 25;
+                    k.y += 25;
+                });
+
+                const clonedOverrides = {};
+                const ov = ensureBitmapOverrides(obj);
+                Object.keys(ov).forEach(fk => {
+                    if (ov[fk] && ov[fk].dataUrl) {
+                        const ovImg = new Image();
+                        ovImg.src = ov[fk].dataUrl;
+                        clonedOverrides[fk] = { dataUrl: ov[fk].dataUrl, img: ovImg };
+                    }
+                });
+
+                const copy = {
+                    id,
+                    name: `${obj.name} (Cópia)`,
+                    dataUrl: obj.dataUrl,
+                    img: obj.img,
+                    bitmapOverrides: clonedOverrides,
+                    width: obj.width,
+                    height: obj.height,
+                    pivotX: obj.pivotX,
+                    pivotY: obj.pivotY,
+                    visible: true,
+                    keyframes: clonedKeyframes
+                };
+                bitmapObjects.push(copy);
+                newIds.push(copy.id);
+            });
+
+            selectedObjectIds = new Set(newIds);
+            activeObjectId = newIds[newIds.length - 1];
+
+            buildTimelineTrack();
+            renderObjectsUI();
+            persistToLocalStorage();
+            redraw();
+            showFeedback(newIds.length > 1 ? `${newIds.length} objetos duplicados como novo grupo.` : `"${bitmapObjects[bitmapObjects.length - 1].name}" criado.`);
+        }
+
+        function deleteSelection() {
+            const selected = getAllSelectedObjectsInLayerOrder();
+            if (selected.length === 0) return;
+            recordHistory();
+            const count = selected.length;
+            bitmapObjects = bitmapObjects.filter(o => !selectedObjectIds.has(o.id));
+            selectedObjectIds.clear();
+            activeObjectId = bitmapObjects.length > 0 ? bitmapObjects[bitmapObjects.length - 1].id : null;
+            if (activeObjectId !== null) selectedObjectIds.add(activeObjectId);
+
+            buildTimelineTrack();
+            renderObjectsUI();
+            persistToLocalStorage();
+            redraw();
+            showFeedback(count > 1 ? `${count} objetos excluídos.` : 'Objeto removido.');
+        }
+
+        // ==================== MENU DE CONTEXTO (EXIBIÇÃO E AÇÕES) ====================
+
+        function hideContextMenu() {
+            contextMenu.classList.remove('open');
+        }
+
+        function openContextMenu(clientX, clientY) {
+            syncSelectionConsistency();
+            const selected = getAllSelectedObjectsInLayerOrder();
+            const count = selected.length;
+            const hasSelection = count > 0;
+            const hasMultipleLayers = bitmapObjects.length > 1;
+
+            if (!hasSelection) {
+                ctxHeader.textContent = 'Nenhuma camada selecionada';
+            } else if (count > 1) {
+                ctxHeader.textContent = `Grupo (${count} objetos selecionados)`;
+            } else {
+                ctxHeader.textContent = `Camada: ${selected[0].name}`;
+            }
+
+            const topIdx = bitmapObjects.length - 1;
+            const hasAnyAbove = selected.some(o => bitmapObjects.indexOf(o) < topIdx);
+            const hasAnyBelow = selected.some(o => bitmapObjects.indexOf(o) > 0);
+
+            ctxBringForward.disabled = !hasSelection || !hasMultipleLayers || !hasAnyAbove;
+            ctxSendBackward.disabled = !hasSelection || !hasMultipleLayers || !hasAnyBelow;
+            ctxBringToFront.disabled = !hasSelection || !hasMultipleLayers || !hasAnyAbove;
+            ctxSendToBack.disabled = !hasSelection || !hasMultipleLayers || !hasAnyBelow;
+
+            const scopeText = count > 1 ? `Grupo (${count})` : 'Objeto';
+            ctxFlipHint.textContent = scopeText;
+            ctxDupHint.textContent = scopeText;
+            ctxDelHint.textContent = scopeText;
+
+            ctxFlipH.disabled = !hasSelection;
+            ctxDuplicate.disabled = !hasSelection;
+            ctxDelete.disabled = !hasSelection;
+
+            contextMenu.style.left = `${Math.min(window.innerWidth - 260, Math.max(8, clientX))}px`;
+            contextMenu.style.top = `${Math.min(window.innerHeight - 280, Math.max(8, clientY))}px`;
+            contextMenu.classList.add('open');
+        }
+
+        contextMenu.addEventListener('click', (e) => {
+            const btn = e.target.closest('.ctx-item');
+            if (!btn || btn.disabled) return;
+            const action = btn.dataset.action;
+            hideContextMenu();
+
+            if (action === 'bringForward') bringForwardSelection();
+            else if (action === 'sendBackward') sendBackwardSelection();
+            else if (action === 'bringToFront') bringToFrontSelection();
+            else if (action === 'sendToBack') sendToBackSelection();
+            else if (action === 'flipH') flipHorizontalSelection();
+            else if (action === 'duplicate') duplicateSelection();
+            else if (action === 'delete') deleteSelection();
+        });
+
+        window.addEventListener('pointerdown', (e) => {
+            if (!contextMenu.contains(e.target)) {
+                hideContextMenu();
+            }
+        });
+
+        canvas.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            if (isAnimating) return;
+            const pt = screenToWorld(e.clientX, e.clientY);
+
+            let hitObj = null;
+            for (let i = bitmapObjects.length - 1; i >= 0; i--) {
+                if (hitTestObject(bitmapObjects[i], pt.x, pt.y)) {
+                    hitObj = bitmapObjects[i];
+                    break;
+                }
+            }
+            if (hitObj && !selectedObjectIds.has(hitObj.id)) {
+                selectSingleObject(hitObj.id);
+                buildTimelineTrack();
+                renderObjectsUI();
+                redraw();
+            }
+            openContextMenu(e.clientX, e.clientY);
+        });
+
         // ==================== UI LATERAL (OBJETOS E IMAGENS BASE) ====================
 
         function renderObjectsUI() {
+            syncSelectionConsistency();
             objectsList.innerHTML = '';
+
+            const groupCount = selectedObjectIds.size;
+            if (groupCount > 1) {
+                groupCountBadge.style.display = 'inline-block';
+                groupCountBadge.textContent = `${groupCount} no grupo`;
+            } else {
+                groupCountBadge.style.display = 'none';
+            }
+
             if (bitmapObjects.length === 0) {
                 objectsList.appendChild(emptyObjectsMsg);
                 return;
@@ -1983,6 +2978,7 @@
             for (let i = bitmapObjects.length - 1; i >= 0; i--) {
                 const obj = bitmapObjects[i];
                 const isSelected = obj.id === activeObjectId;
+                const isInGroup = selectedObjectIds.has(obj.id);
                 const tr = getInterpolatedTransform(obj, currentFrameIndex);
                 const bmpInfo = getBitmapForFrame(obj, currentFrameIndex);
                 const overrides = ensureBitmapOverrides(obj);
@@ -1990,13 +2986,34 @@
                 const keyCount = Object.keys(obj.keyframes).length;
 
                 const row = document.createElement('div');
-                row.className = 'row-item' + (isSelected ? ' active-obj' : '') + (!obj.visible ? ' hidden-obj' : '');
+                row.className =
+                    'row-item' +
+                    (isInGroup ? ' in-group' : '') +
+                    (isSelected ? ' active-obj' : '') +
+                    (!obj.visible ? ' hidden-obj' : '');
+
                 row.addEventListener('click', (e) => {
                     if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
-                    activeObjectId = obj.id;
+                    if (e.shiftKey) {
+                        toggleObjectInGroup(obj.id);
+                    } else {
+                        selectSingleObject(obj.id);
+                    }
                     buildTimelineTrack();
                     renderObjectsUI();
                     redraw();
+                });
+
+                row.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (!selectedObjectIds.has(obj.id)) {
+                        selectSingleObject(obj.id);
+                        buildTimelineTrack();
+                        renderObjectsUI();
+                        redraw();
+                    }
+                    openContextMenu(e.clientX, e.clientY);
                 });
 
                 const topRow = document.createElement('div');
@@ -2012,7 +3029,7 @@
                     ? `Variante do Quadro ${currentFrameIndex + 1} (duplo clique para editar)`
                     : 'Bitmap padrão (duplo clique para editar)';
                 thumb.addEventListener('dblclick', () => {
-                    activeObjectId = obj.id;
+                    selectSingleObject(obj.id);
                     openBitmapEditorModal(obj);
                 });
 
@@ -2025,6 +3042,13 @@
                     obj.name = e.target.value.trim() || `Objeto ${obj.id}`;
                     persistToLocalStorage();
                 });
+
+                if (isInGroup && groupCount > 1) {
+                    const grpBadge = document.createElement('span');
+                    grpBadge.className = 'badge badge-grp';
+                    grpBadge.textContent = 'GRUPO';
+                    info.appendChild(grpBadge);
+                }
 
                 const keyBadge = document.createElement('span');
                 keyBadge.className = 'badge' + (tr.isKeyframe ? ' badge-key' : '');
@@ -2052,7 +3076,7 @@
                 btnEditPx.textContent = '✎';
                 btnEditPx.title = 'Editar pixels deste objeto no modal';
                 btnEditPx.addEventListener('click', () => {
-                    activeObjectId = obj.id;
+                    selectSingleObject(obj.id);
                     openBitmapEditorModal(obj);
                 });
 
@@ -2060,7 +3084,7 @@
                 btnUp.type = 'button';
                 btnUp.className = 'btn-sm';
                 btnUp.textContent = '↑';
-                btnUp.title = 'Trazer para frente';
+                btnUp.title = 'Trazer à frente (+1 nível)';
                 btnUp.disabled = i === bitmapObjects.length - 1;
                 btnUp.addEventListener('click', () => {
                     recordHistory();
@@ -2074,7 +3098,7 @@
                 btnDown.type = 'button';
                 btnDown.className = 'btn-sm';
                 btnDown.textContent = '↓';
-                btnDown.title = 'Enviar para trás';
+                btnDown.title = 'Enviar para trás (−1 nível)';
                 btnDown.disabled = i === 0;
                 btnDown.addEventListener('click', () => {
                     recordHistory();
@@ -2360,7 +3384,7 @@
             });
         }
 
-        // ==================== AÇÕES DE OBJETO ====================
+        // ==================== AÇÕES DE OBJETO (BOTÕES LATERAIS) ====================
 
         btnEditObjModal.addEventListener('click', () => {
             const obj = getActiveObject();
@@ -2371,83 +3395,18 @@
             openBitmapEditorModal(obj);
         });
 
-        btnDuplicateObj.addEventListener('click', () => {
-            const obj = getActiveObject();
-            if (!obj) {
-                showFeedback('Selecione um objeto para duplicar.');
-                return;
-            }
-            recordHistory();
-            const id = objectCounter++;
-            const clonedKeyframes = JSON.parse(JSON.stringify(obj.keyframes));
-            Object.values(clonedKeyframes).forEach(k => {
-                k.x += 25;
-                k.y += 25;
-            });
-
-            const clonedOverrides = {};
-            const ov = ensureBitmapOverrides(obj);
-            Object.keys(ov).forEach(fk => {
-                if (ov[fk] && ov[fk].dataUrl) {
-                    const ovImg = new Image();
-                    ovImg.src = ov[fk].dataUrl;
-                    clonedOverrides[fk] = { dataUrl: ov[fk].dataUrl, img: ovImg };
-                }
-            });
-
-            const copy = {
-                id,
-                name: `${obj.name} (Cópia)`,
-                dataUrl: obj.dataUrl,
-                img: obj.img,
-                bitmapOverrides: clonedOverrides,
-                width: obj.width,
-                height: obj.height,
-                pivotX: obj.pivotX,
-                pivotY: obj.pivotY,
-                visible: true,
-                keyframes: clonedKeyframes
-            };
-            bitmapObjects.push(copy);
-            activeObjectId = copy.id;
-            buildTimelineTrack();
-            renderObjectsUI();
-            persistToLocalStorage();
-            redraw();
-            showFeedback(`"${copy.name}" criado.`);
-        });
-
-        btnFlipObjH.addEventListener('click', () => {
-            const obj = getActiveObject();
-            if (!obj) return;
-            recordHistory();
-            const tr = getInterpolatedTransform(obj, currentFrameIndex);
-            setObjectKeyframe(obj, currentFrameIndex, { scaleX: -tr.scaleX });
-            buildTimelineTrack();
-            renderObjectsUI();
-            persistToLocalStorage();
-            redraw();
-        });
-
-        btnDeleteObj.addEventListener('click', () => {
-            const obj = getActiveObject();
-            if (!obj) return;
-            recordHistory();
-            bitmapObjects = bitmapObjects.filter(o => o.id !== obj.id);
-            activeObjectId = bitmapObjects.length > 0 ? bitmapObjects[bitmapObjects.length - 1].id : null;
-            buildTimelineTrack();
-            renderObjectsUI();
-            persistToLocalStorage();
-            redraw();
-            showFeedback('Objeto removido.');
-        });
+        btnDuplicateObj.addEventListener('click', duplicateSelection);
+        btnFlipObjH.addEventListener('click', flipHorizontalSelection);
+        btnDeleteObj.addEventListener('click', deleteSelection);
 
         // ==================== MODOS DE FERRAMENTA ====================
 
         function setEditMode(mode) {
             if (isAnimating) stopAnimation();
+            hideContextMenu();
             editMode = mode;
             cropDraft = null;
+            selectionMarquee = null;
 
             const map = [
                 { el: modeTransform, m: 'transform' },
@@ -2460,7 +3419,7 @@
             map.forEach(({ el, m }) => el.classList.toggle('active-btn', m === mode));
 
             if (mode === 'transform') {
-                instructionText.textContent = 'Transformar: Arraste a mira vermelha (⌖) para alterar o centro de rotação. Duplo clique no objeto abre o editor de pixels.';
+                instructionText.textContent = 'Clique seleciona; Shift+Clique alterna no grupo; arraste em área vazia para selecionar em grupo. Botão direito abre o menu de camadas.';
             } else if (mode === 'pivot') {
                 instructionText.textContent = 'Centro de Rotação: Clique ou arraste sobre o objeto para posicionar o eixo de rotação (pivô).';
             } else if (mode === 'cropRect') {
@@ -2498,9 +3457,168 @@
         modeMoveBase.addEventListener('click', () => setEditMode('moveBase'));
         modePan.addEventListener('click', () => setEditMode('pan'));
 
-        // ==================== RENDERIZAÇÃO NO CANVAS PRINCIPAL ====================
+        // ==================== RENDERIZAÇÃO NO CANVAS PRINCIPAL (INCLUINDO ONION SKIN) ====================
+
+        function drawOnionSkinGhosts() {
+            if (!onionSkinEnabled || cleanPreviewMode || isAnimating) return;
+            const start = Math.max(0, onionSkinStartFrame);
+            const end = Math.min(totalFrames - 1, onionSkinEndFrame);
+            if (start > end) return;
+
+            const span = Math.max(1, end - start);
+
+            for (let f = start; f <= end; f++) {
+                if (f === currentFrameIndex) continue;
+                const dist = Math.abs(f - currentFrameIndex);
+                const falloff = Math.max(0.3, 1 - (dist / (span + 1)) * 0.65);
+                const isPrev = f < currentFrameIndex;
+                const tintColor = isPrev ? 'rgba(16, 185, 129, 0.36)' : 'rgba(14, 165, 233, 0.36)';
+
+                bitmapObjects.forEach((obj) => {
+                    if (!obj.visible) return;
+                    const bmp = getBitmapForFrame(obj, f);
+                    if (!bmp.img || !bmp.img.complete) return;
+
+                    const tr = getInterpolatedTransform(obj, f);
+                    const baseAlpha = tr.opacity ?? 1;
+                    if (baseAlpha <= 0) return;
+
+                    const ghostAlpha = Math.min(0.85, baseAlpha * onionSkinOpacity * falloff);
+                    if (ghostAlpha <= 0.01) return;
+
+                    // Prepara silhueta tingida sutilmente (verde para anteriores, azul para posteriores)
+                    onionTintCanvas.width = obj.width;
+                    onionTintCanvas.height = obj.height;
+                    onionTintCtx.clearRect(0, 0, obj.width, obj.height);
+                    onionTintCtx.globalCompositeOperation = 'source-over';
+                    onionTintCtx.drawImage(bmp.img, 0, 0, obj.width, obj.height);
+                    onionTintCtx.globalCompositeOperation = 'source-atop';
+                    onionTintCtx.fillStyle = tintColor;
+                    onionTintCtx.fillRect(0, 0, obj.width, obj.height);
+
+                    ctx.save();
+                    ctx.globalAlpha = ghostAlpha;
+                    ctx.translate(tr.x, tr.y);
+                    ctx.rotate(tr.rotation);
+                    ctx.scale(tr.scaleX, tr.scaleY);
+                    ctx.drawImage(onionTintCanvas, -obj.pivotX, -obj.pivotY, obj.width, obj.height);
+                    ctx.restore();
+                });
+            }
+        }
+
+        function drawObjectSelectionOutline(obj, tr, isPrimaryActive) {
+            const h = getGizmoHandles(obj, tr);
+            ctx.save();
+            ctx.strokeStyle = isPrimaryActive ? '#007bff' : '#3b82f6';
+            ctx.lineWidth = (isPrimaryActive ? 1.6 : 1.3) / zoomScale;
+            if (!isPrimaryActive) ctx.setLineDash([4 / zoomScale, 3 / zoomScale]);
+            ctx.beginPath();
+            ctx.moveTo(h.tl.x, h.tl.y);
+            ctx.lineTo(h.tr.x, h.tr.y);
+            ctx.lineTo(h.br.x, h.br.y);
+            ctx.lineTo(h.bl.x, h.bl.y);
+            ctx.closePath();
+            ctx.stroke();
+
+            if (isPrimaryActive && editMode === 'transform' && selectedObjectIds.size <= 1) {
+                ctx.setLineDash([]);
+                ctx.beginPath();
+                ctx.moveTo(h.topMid.x, h.topMid.y);
+                ctx.lineTo(h.rot.x, h.rot.y);
+                ctx.stroke();
+
+                const hr = 5 / zoomScale;
+                ctx.fillStyle = '#198754';
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 1.5 / zoomScale;
+                ctx.beginPath();
+                ctx.arc(h.rot.x, h.rot.y, hr * 1.15, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                [h.tl, h.tr, h.br, h.bl].forEach(corner => {
+                    ctx.fillStyle = '#007bff';
+                    ctx.fillRect(corner.x - hr, corner.y - hr, hr * 2, hr * 2);
+                    ctx.strokeRect(corner.x - hr, corner.y - hr, hr * 2, hr * 2);
+                });
+            }
+
+            if (isPrimaryActive) {
+                const pr = 6.5 / zoomScale;
+                ctx.setLineDash([]);
+                ctx.strokeStyle = '#dc3545';
+                ctx.fillStyle = '#ffffff';
+                ctx.lineWidth = 2 / zoomScale;
+                ctx.beginPath();
+                ctx.arc(h.pivot.x, h.pivot.y, pr, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(h.pivot.x - pr * 1.6, h.pivot.y);
+                ctx.lineTo(h.pivot.x + pr * 1.6, h.pivot.y);
+                ctx.moveTo(h.pivot.x, h.pivot.y - pr * 1.6);
+                ctx.lineTo(h.pivot.x, h.pivot.y + pr * 1.6);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawGroupBoundingBoxAndHandles(bounds) {
+            const h = getGroupGizmoHandles(bounds);
+            ctx.save();
+
+            ctx.strokeStyle = '#2563eb';
+            ctx.fillStyle = 'rgba(37, 99, 235, 0.04)';
+            ctx.lineWidth = 1.6 / zoomScale;
+            ctx.setLineDash([6 / zoomScale, 4 / zoomScale]);
+            ctx.fillRect(bounds.minX, bounds.minY, bounds.width, bounds.height);
+            ctx.strokeRect(bounds.minX, bounds.minY, bounds.width, bounds.height);
+
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.moveTo(h.topMid.x, h.topMid.y);
+            ctx.lineTo(h.rot.x, h.rot.y);
+            ctx.stroke();
+
+            const hr = 5.5 / zoomScale;
+            ctx.fillStyle = '#198754';
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5 / zoomScale;
+            ctx.beginPath();
+            ctx.arc(h.rot.x, h.rot.y, hr * 1.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            [h.tl, h.tr, h.br, h.bl].forEach(corner => {
+                ctx.fillStyle = '#2563eb';
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5 / zoomScale;
+                ctx.fillRect(corner.x - hr, corner.y - hr, hr * 2, hr * 2);
+                ctx.strokeRect(corner.x - hr, corner.y - hr, hr * 2, hr * 2);
+            });
+
+            const cr = 5 / zoomScale;
+            ctx.strokeStyle = '#2563eb';
+            ctx.fillStyle = '#eff6ff';
+            ctx.lineWidth = 1.8 / zoomScale;
+            ctx.beginPath();
+            ctx.arc(h.center.x, h.center.y, cr, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(h.center.x - cr * 1.8, h.center.y);
+            ctx.lineTo(h.center.x + cr * 1.8, h.center.y);
+            ctx.moveTo(h.center.x, h.center.y - cr * 1.8);
+            ctx.lineTo(h.center.x, h.center.y + cr * 1.8);
+            ctx.stroke();
+
+            ctx.restore();
+        }
 
         function redraw() {
+            syncSelectionConsistency();
             ctx.save();
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -2527,6 +3645,9 @@
                 });
             }
 
+            // Desenha fantasmas do Onion Skin abaixo dos objetos do quadro atual
+            drawOnionSkinGhosts();
+
             bitmapObjects.forEach((obj) => {
                 if (!obj.visible) return;
                 const bmp = getBitmapForFrame(obj, currentFrameIndex);
@@ -2546,60 +3667,37 @@
             });
 
             if (!isAnimating) {
-                const activeObj = getActiveObject();
-                if (activeObj && activeObj.visible && (editMode === 'transform' || editMode === 'pivot')) {
-                    const tr = getInterpolatedTransform(activeObj, currentFrameIndex);
-                    const h = getGizmoHandles(activeObj, tr);
+                const groupObjs = getSelectedObjectsInLayerOrder();
 
-                    ctx.save();
-                    ctx.strokeStyle = '#007bff';
-                    ctx.lineWidth = 1.5 / zoomScale;
-                    ctx.beginPath();
-                    ctx.moveTo(h.tl.x, h.tl.y);
-                    ctx.lineTo(h.tr.x, h.tr.y);
-                    ctx.lineTo(h.br.x, h.br.y);
-                    ctx.lineTo(h.bl.x, h.bl.y);
-                    ctx.closePath();
-                    ctx.stroke();
-
-                    if (editMode === 'transform') {
-                        ctx.beginPath();
-                        ctx.moveTo(h.topMid.x, h.topMid.y);
-                        ctx.lineTo(h.rot.x, h.rot.y);
-                        ctx.stroke();
-
-                        const hr = 5 / zoomScale;
-                        ctx.fillStyle = '#198754';
-                        ctx.strokeStyle = '#fff';
-                        ctx.lineWidth = 1.5 / zoomScale;
-                        ctx.beginPath();
-                        ctx.arc(h.rot.x, h.rot.y, hr * 1.15, 0, Math.PI * 2);
-                        ctx.fill();
-                        ctx.stroke();
-
-                        [h.tl, h.tr, h.br, h.bl].forEach(corner => {
-                            ctx.fillStyle = '#007bff';
-                            ctx.fillRect(corner.x - hr, corner.y - hr, hr * 2, hr * 2);
-                            ctx.strokeRect(corner.x - hr, corner.y - hr, hr * 2, hr * 2);
-                        });
+                if (groupObjs.length > 1 && editMode === 'transform') {
+                    groupObjs.forEach(obj => {
+                        const tr = getInterpolatedTransform(obj, currentFrameIndex);
+                        drawObjectSelectionOutline(obj, tr, obj.id === activeObjectId);
+                    });
+                    const bounds = computeGroupBounds(groupObjs, currentFrameIndex);
+                    if (bounds) {
+                        drawGroupBoundingBoxAndHandles(bounds);
                     }
+                } else {
+                    const activeObj = getActiveObject();
+                    if (activeObj && activeObj.visible && (editMode === 'transform' || editMode === 'pivot')) {
+                        const tr = getInterpolatedTransform(activeObj, currentFrameIndex);
+                        drawObjectSelectionOutline(activeObj, tr, true);
+                    }
+                }
 
-                    const pr = 6.5 / zoomScale;
-                    ctx.strokeStyle = '#dc3545';
-                    ctx.fillStyle = '#ffffff';
-                    ctx.lineWidth = 2 / zoomScale;
-                    ctx.beginPath();
-                    ctx.arc(h.pivot.x, h.pivot.y, pr, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
-
-                    ctx.beginPath();
-                    ctx.moveTo(h.pivot.x - pr * 1.6, h.pivot.y);
-                    ctx.lineTo(h.pivot.x + pr * 1.6, h.pivot.y);
-                    ctx.moveTo(h.pivot.x, h.pivot.y - pr * 1.6);
-                    ctx.lineTo(h.pivot.x, h.pivot.y + pr * 1.6);
-                    ctx.stroke();
-
+                if (selectionMarquee) {
+                    ctx.save();
+                    const mx = Math.min(selectionMarquee.x1, selectionMarquee.x2);
+                    const my = Math.min(selectionMarquee.y1, selectionMarquee.y2);
+                    const mw = Math.abs(selectionMarquee.x2 - selectionMarquee.x1);
+                    const mh = Math.abs(selectionMarquee.y2 - selectionMarquee.y1);
+                    ctx.strokeStyle = '#2563eb';
+                    ctx.fillStyle = 'rgba(37, 99, 235, 0.14)';
+                    ctx.lineWidth = 1.5 / zoomScale;
+                    ctx.setLineDash([5 / zoomScale, 3 / zoomScale]);
+                    ctx.fillRect(mx, my, mw, mh);
+                    ctx.strokeRect(mx, my, mw, mh);
                     ctx.restore();
                 }
 
@@ -2653,6 +3751,9 @@
         }, { passive: false });
 
         canvas.addEventListener('pointerdown', (e) => {
+            if (e.button === 2) return;
+            hideContextMenu();
+
             const pt = screenToWorld(e.clientX, e.clientY);
             const { x, y, sx, sy } = pt;
 
@@ -2723,8 +3824,33 @@
             }
 
             if (editMode === 'transform') {
-                const currentObj = getActiveObject();
+                const groupObjs = getSelectedObjectsInLayerOrder();
 
+                if (groupObjs.length > 1) {
+                    const bounds = computeGroupBounds(groupObjs, currentFrameIndex);
+                    const gHandle = bounds ? hitTestGroupGizmo(bounds, x, y) : null;
+                    if (gHandle && bounds) {
+                        recordHistory();
+                        const itemsSnapshot = groupObjs.map(o => ({
+                            obj: o,
+                            initTr: { ...getInterpolatedTransform(o, currentFrameIndex) }
+                        }));
+                        dragState = {
+                            type: gHandle,
+                            cx: bounds.centerX,
+                            cy: bounds.centerY,
+                            startX: x,
+                            startY: y,
+                            startAngle: Math.atan2(y - bounds.centerY, x - bounds.centerX),
+                            startDist: Math.max(4, Math.hypot(x - bounds.centerX, y - bounds.centerY)),
+                            items: itemsSnapshot
+                        };
+                        updateCursor();
+                        return;
+                    }
+                }
+
+                const currentObj = getActiveObject();
                 if (currentObj && currentObj.visible) {
                     const handle = hitTestGizmo(currentObj, x, y);
                     if (handle) {
@@ -2758,23 +3884,55 @@
                 }
 
                 if (hitObj) {
-                    activeObjectId = hitObj.id;
+                    if (e.shiftKey) {
+                        toggleObjectInGroup(hitObj.id);
+                        buildTimelineTrack();
+                        renderObjectsUI();
+                        redraw();
+                        return;
+                    }
+
+                    if (!selectedObjectIds.has(hitObj.id)) {
+                        selectSingleObject(hitObj.id);
+                    } else {
+                        activeObjectId = hitObj.id;
+                    }
+
+                    const activeGroup = getSelectedObjectsInLayerOrder();
                     recordHistory();
-                    const tr = getInterpolatedTransform(hitObj, currentFrameIndex);
-                    dragState = {
-                        type: 'moveObj',
-                        obj: hitObj,
-                        lastX: x,
-                        lastY: y,
-                        curX: tr.x,
-                        curY: tr.y
-                    };
+
+                    if (activeGroup.length > 1) {
+                        dragState = {
+                            type: 'moveGroup',
+                            lastX: x,
+                            lastY: y,
+                            items: activeGroup.map(o => {
+                                const tr = getInterpolatedTransform(o, currentFrameIndex);
+                                return { obj: o, curX: tr.x, curY: tr.y };
+                            })
+                        };
+                    } else {
+                        const tr = getInterpolatedTransform(hitObj, currentFrameIndex);
+                        dragState = {
+                            type: 'moveObj',
+                            obj: hitObj,
+                            lastX: x,
+                            lastY: y,
+                            curX: tr.x,
+                            curY: tr.y
+                        };
+                    }
+
                     buildTimelineTrack();
                     renderObjectsUI();
                     updateCursor();
                     redraw();
                 } else {
-                    activeObjectId = null;
+                    if (!e.shiftKey) {
+                        selectSingleObject(null);
+                    }
+                    selectionMarquee = { x1: x, y1: y, x2: x, y2: y };
+                    dragState = { type: 'marquee', additive: Boolean(e.shiftKey) };
                     buildTimelineTrack();
                     renderObjectsUI();
                     redraw();
@@ -2802,7 +3960,7 @@
                     }
                 }
                 if (hitObj) {
-                    activeObjectId = hitObj.id;
+                    selectSingleObject(hitObj.id);
                     buildTimelineTrack();
                     renderObjectsUI();
                     redraw();
@@ -2827,6 +3985,13 @@
                 panOffset.y += sy - dragState.lastSy;
                 dragState.lastSx = sx;
                 dragState.lastSy = sy;
+                redraw();
+                return;
+            }
+
+            if (dragState.type === 'marquee' && selectionMarquee) {
+                selectionMarquee.x2 = x;
+                selectionMarquee.y2 = y;
                 redraw();
                 return;
             }
@@ -2868,6 +4033,59 @@
                 return;
             }
 
+            if (dragState.type === 'moveGroup') {
+                const dx = x - dragState.lastX;
+                const dy = y - dragState.lastY;
+                dragState.lastX = x;
+                dragState.lastY = y;
+                dragState.items.forEach(item => {
+                    item.curX += dx;
+                    item.curY += dy;
+                    setObjectKeyframe(item.obj, currentFrameIndex, { x: item.curX, y: item.curY });
+                });
+                redraw();
+                return;
+            }
+
+            if (dragState.type === 'group-rotate') {
+                const curAngle = Math.atan2(y - dragState.cy, x - dragState.cx);
+                const dAngle = curAngle - dragState.startAngle;
+                const cos = Math.cos(dAngle);
+                const sin = Math.sin(dAngle);
+
+                dragState.items.forEach(({ obj, initTr }) => {
+                    const relX = initTr.x - dragState.cx;
+                    const relY = initTr.y - dragState.cy;
+                    const newX = dragState.cx + (relX * cos - relY * sin);
+                    const newY = dragState.cy + (relX * sin + relY * cos);
+                    setObjectKeyframe(obj, currentFrameIndex, {
+                        x: newX,
+                        y: newY,
+                        rotation: initTr.rotation + dAngle
+                    });
+                });
+                redraw();
+                return;
+            }
+
+            if (dragState.type.startsWith('group-scale-')) {
+                const curDist = Math.max(4, Math.hypot(x - dragState.cx, y - dragState.cy));
+                const factor = Math.max(0.1, curDist / dragState.startDist);
+
+                dragState.items.forEach(({ obj, initTr }) => {
+                    const relX = initTr.x - dragState.cx;
+                    const relY = initTr.y - dragState.cy;
+                    setObjectKeyframe(obj, currentFrameIndex, {
+                        x: dragState.cx + relX * factor,
+                        y: dragState.cy + relY * factor,
+                        scaleX: initTr.scaleX * factor,
+                        scaleY: initTr.scaleY * factor
+                    });
+                });
+                redraw();
+                return;
+            }
+
             if (dragState.type === 'rotate') {
                 const tr = dragState.initTr;
                 const curAngle = Math.atan2(y - tr.y, x - tr.x);
@@ -2892,6 +4110,41 @@
         window.addEventListener('pointerup', () => {
             if (!dragState) return;
 
+            if (dragState.type === 'marquee' && selectionMarquee) {
+                const mx1 = Math.min(selectionMarquee.x1, selectionMarquee.x2);
+                const my1 = Math.min(selectionMarquee.y1, selectionMarquee.y2);
+                const mx2 = Math.max(selectionMarquee.x1, selectionMarquee.x2);
+                const my2 = Math.max(selectionMarquee.y1, selectionMarquee.y2);
+                const hasDraggedArea = Math.hypot(mx2 - mx1, my2 - my1) > 4 / zoomScale;
+
+                if (hasDraggedArea) {
+                    if (!dragState.additive) selectedObjectIds.clear();
+                    const matched = [];
+                    bitmapObjects.forEach(obj => {
+                        if (!obj.visible) return;
+                        const tr = getInterpolatedTransform(obj, currentFrameIndex);
+                        const box = getObjectWorldAABB(obj, tr);
+                        const overlaps = box.maxX >= mx1 && box.minX <= mx2 && box.maxY >= my1 && box.minY <= my2;
+                        if (overlaps) {
+                            selectedObjectIds.add(obj.id);
+                            matched.push(obj.id);
+                        }
+                    });
+                    if (matched.length > 0) {
+                        activeObjectId = matched[matched.length - 1];
+                    } else if (!dragState.additive) {
+                        activeObjectId = null;
+                    }
+                }
+                selectionMarquee = null;
+                dragState = null;
+                updateCursor();
+                buildTimelineTrack();
+                renderObjectsUI();
+                redraw();
+                return;
+            }
+
             if (dragState.type === 'cropRect' && cropDraft) {
                 const rect = { ...cropDraft };
                 cropDraft = null;
@@ -2901,7 +4154,11 @@
                 return;
             }
 
-            if (['moveObj', 'rotate', 'pivot', 'moveBase'].includes(dragState.type) || dragState.type.startsWith('scale-')) {
+            if (
+                ['moveObj', 'moveGroup', 'group-rotate', 'rotate', 'pivot', 'moveBase'].includes(dragState.type) ||
+                dragState.type.startsWith('scale-') ||
+                dragState.type.startsWith('group-scale-')
+            ) {
                 buildTimelineTrack();
                 renderObjectsUI();
                 persistToLocalStorage();
@@ -3045,6 +4302,7 @@
 
         function openBitmapEditorModal(obj) {
             if (isAnimating) stopAnimation();
+            hideContextMenu();
             dragState = null;
             modalTargetObj = obj;
             modalTargetFrame = currentFrameIndex;
@@ -3247,7 +4505,6 @@
             pxCtx.restore();
         }
 
-        // Zoom com roda do mouse no modal
         modalViewport.addEventListener('wheel', (e) => {
             if (!modalTargetObj) return;
             e.preventDefault();
@@ -3257,7 +4514,6 @@
             setModalZoom(pxZoom * factor, anchor);
         }, { passive: false });
 
-        // Pan com mouse em qualquer lugar da área do modal (botão do meio, Espaço, Ctrl ou ferramenta Pan)
         modalViewport.addEventListener('pointerdown', (e) => {
             if (!modalTargetObj) return;
             if (pxTool === 'pan' || isSpacePressed || e.ctrlKey || e.metaKey || e.button === 1) {
@@ -3268,14 +4524,11 @@
         });
 
         function getPointerPressure(e) {
-            // S Pen / Pointer Events: 0..1. Mouse gets a stable fallback.
             if (e.pointerType === 'pen') return Math.min(1, Math.max(0, e.pressure || 0.01));
             return 0.5;
         }
 
         function pressureBrushSize(baseSize, pressure) {
-            // Faixa confortável para desenho: pressão baixa = traço fino,
-            // pressão alta = traço até 2x o tamanho configurado.
             const p = Math.min(1, Math.max(0, pressure));
             return Math.max(1, baseSize * (0.35 + 1.65 * p));
         }
@@ -3283,7 +4536,6 @@
         function handlePixelPointerDown(e) {
             if (!modalTargetObj) return;
             if (e.pointerType === 'touch') {
-                // Dedo fica reservado para navegação/pan, evitando marcas acidentais.
                 if (pxTouchPanPointerId === null) {
                     e.preventDefault();
                     pxTouchPanPointerId = e.pointerId;
@@ -3539,6 +4791,14 @@
                 return;
             }
 
+            if (e.key === 'Escape') {
+                hideContextMenu();
+                if (cropDraft) {
+                    cropDraft = null;
+                    redraw();
+                }
+            }
+
             if (e.code === 'Space' && !isTyping() && document.activeElement?.tagName !== 'BUTTON') {
                 e.preventDefault();
                 if (!isSpacePressed) {
@@ -3551,10 +4811,6 @@
                 pressedPanKeys.add(e.key);
                 if (e.shiftKey) pressedPanKeys.add('Shift');
                 if (!keyboardPanRaf) keyboardPanRaf = requestAnimationFrame(stepKeyboardPan);
-            }
-            if (e.key === 'Escape' && cropDraft) {
-                cropDraft = null;
-                redraw();
             }
             if ((e.ctrlKey || e.metaKey) && !e.altKey) {
                 const k = e.key.toLowerCase();
@@ -3619,12 +4875,18 @@
 
         btnResetAll.addEventListener('click', () => {
             if (isAnimating) stopAnimation();
+            hideContextMenu();
             recordHistory();
             baseImages = [];
             activeBaseId = null;
             bitmapObjects = [];
             activeObjectId = null;
+            selectedObjectIds.clear();
             currentFrameIndex = 0;
+            totalFrames = 25;
+            timelineCapacity = 30;
+            onionSkinStartFrame = 0;
+            onionSkinEndFrame = 4;
             localStorage.removeItem(STORAGE_KEY);
             buildTimelineTrack();
             renderObjectsUI();
@@ -3636,6 +4898,7 @@
         (async function init() {
             const loaded = await loadFromLocalStorage();
             if (!loaded) {
+                updateOnionSkinButtonUI();
                 buildTimelineTrack();
                 renderObjectsUI();
                 renderBaseImagesUI();
