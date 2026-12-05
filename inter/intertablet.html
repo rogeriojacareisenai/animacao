@@ -138,6 +138,10 @@
             overflow: hidden;
             position: relative;
         }
+        .canvas-wrapper.library-drop-active {
+            border-color: #7c3aed;
+            box-shadow: inset 0 0 0 3px rgba(124, 58, 237, 0.25);
+        }
 
         canvas#canvas {
             background: #ffffff;
@@ -196,6 +200,10 @@
             background: #fef3c7;
             color: #92400e;
             font-weight: bold;
+        }
+        .ctx-item.library-item:hover:not(:disabled) {
+            background: #f5f3ff;
+            color: #6d28d9;
         }
         .ctx-item.danger:hover:not(:disabled) {
             background: #fef2f2;
@@ -501,6 +509,10 @@
             flex-direction: column;
             gap: 8px;
         }
+        .panel.library-panel {
+            border: 1px solid #ddd6fe;
+            background: #faf8ff;
+        }
         .panel-header {
             display: flex;
             align-items: center;
@@ -529,6 +541,104 @@
             gap: 6px;
             max-height: 340px;
             overflow-y: auto;
+        }
+
+        /* Grade de cards arrastáveis da Biblioteca de Objetos */
+        .library-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+            gap: 7px;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+        .library-card {
+            background: #ffffff;
+            border: 1px solid #c4b5fd;
+            border-radius: 6px;
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: grab;
+            position: relative;
+            transition: transform 0.1s, box-shadow 0.1s, border-color 0.1s;
+            user-select: none;
+            touch-action: none;
+        }
+        .library-card:hover {
+            border-color: #7c3aed;
+            box-shadow: 0 3px 8px rgba(124, 58, 237, 0.18);
+            transform: translateY(-1px);
+        }
+        .library-card:active {
+            cursor: grabbing;
+        }
+        .library-card-thumb {
+            width: 54px;
+            height: 54px;
+            border-radius: 4px;
+            border: 1px solid #e2e8f0;
+            background-image: linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+                              linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+                              linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+                              linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+            background-size: 8px 8px;
+            background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+            object-fit: contain;
+            pointer-events: none;
+        }
+        .library-card-name {
+            width: 100%;
+            font-size: 11px;
+            font-weight: bold;
+            color: #1e293b;
+            text-align: center;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .library-card-actions {
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            display: flex;
+            gap: 2px;
+        }
+        .library-mini-btn {
+            padding: 1px 5px;
+            font-size: 10px;
+            line-height: 1.2;
+            border-radius: 3px;
+            background: rgba(220, 38, 38, 0.88);
+            color: #fff;
+            min-height: auto !important;
+        }
+        .library-mini-btn:hover {
+            background: #b91c1c;
+        }
+        .library-drag-ghost {
+            position: fixed;
+            pointer-events: none;
+            z-index: 20000;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.92);
+            border: 2px solid #7c3aed;
+            border-radius: 8px;
+            padding: 6px 8px;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.25);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            font-size: 11px;
+            font-weight: bold;
+            color: #5b21b6;
+        }
+        .library-drag-ghost img {
+            width: 56px;
+            height: 56px;
+            object-fit: contain;
         }
 
         .row-item {
@@ -946,6 +1056,8 @@
             <span class="status-note" id="saveFeedback"></span>
         </div>
         <div class="topbar-actions">
+            <button type="button" id="btnToggleLibrary" class="btn-sm" title="Exibir ou ocultar o painel da Biblioteca de Objetos">📚 Biblioteca (0)</button>
+            <div class="divider"></div>
             <button type="button" id="btnExportJson" class="btn-purple">⬇ Salvar JSON</button>
             <button type="button" id="btnImportJson" class="btn-sm">⬆ Carregar JSON</button>
             <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;">
@@ -989,7 +1101,7 @@
                 </div>
             </div>
 
-            <div class="canvas-wrapper">
+            <div class="canvas-wrapper" id="canvasWrapper">
                 <canvas id="canvas" width="840" height="475"></canvas>
             </div>
 
@@ -1036,7 +1148,7 @@
                     </div>
                 </div>
 
-                <!-- Barra de marcadores arrastáveis (Início Onion Skin, Fim Onion Skin e Fim de Frames em Vermelho) -->
+                <!-- Barra de marcadores arrastáveis -->
                 <div class="onionskin-legend">
                     <div class="legend-chips">
                         <span class="legend-chip" style="color:#065f46;"><span class="dot-onion-start"></span> Início Onion Skin: <span id="onionStartLabel">Q1</span></span>
@@ -1063,6 +1175,25 @@
         </main>
 
         <aside class="sidebar">
+            <!-- Painel da Biblioteca de Objetos (habilitável / visível) -->
+            <section class="panel library-panel" id="libraryPanel" style="display:none;">
+                <div class="panel-header">
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                        <strong>📚 Biblioteca de Objetos</strong>
+                        <span class="badge badge-var" id="libraryCountBadge">0 itens</span>
+                    </div>
+                    <div class="tool-group">
+                        <button type="button" id="btnAddActiveToLibrary" class="btn-sm btn-purple" title="Salvar o objeto selecionado na biblioteca">+ Salvar Selecionado</button>
+                        <button type="button" id="btnHideLibrary" class="btn-sm" title="Ocultar painel da biblioteca">Ocultar</button>
+                    </div>
+                </div>
+                <div style="font-size:11px; color:#5b21b6; line-height:1.35;">
+                    Arraste um item sobre um <strong>objeto no canvas</strong> para <strong>trocá-lo</strong>, ou solte em <strong>área vazia</strong> para <strong>inserir</strong> novo.
+                </div>
+                <div class="library-grid" id="libraryGrid"></div>
+                <div class="empty-msg" id="emptyLibraryMsg">Biblioteca vazia. Clique com o botão direito em um objeto e escolha <strong>"Adicionar à biblioteca"</strong>.</div>
+            </section>
+
             <!-- Painel de Objetos Recortados / Independentes -->
             <section class="panel">
                 <div class="panel-header">
@@ -1105,6 +1236,10 @@
     <!-- ==================== MENU DE CONTEXTO (BOTÃO DIREITO) ==================== -->
     <div class="context-menu" id="contextMenu" role="menu">
         <div class="ctx-header" id="ctxHeader">Camada / Seleção</div>
+        <button type="button" class="ctx-item library-item" id="ctxAddToLibrary" data-action="addToLibrary">
+            <span>📚 Adicionar à biblioteca</span>
+            <span class="ctx-hint" id="ctxAddLibHint">Salvar peça</span>
+        </button>
         <button type="button" class="ctx-item" id="ctxIsolate" data-action="isolate">
             <span id="ctxIsolateLabel">Isolar objeto</span>
             <span class="ctx-hint" id="ctxIsolateHint">Foco exclusivo</span>
@@ -1234,6 +1369,7 @@
         const MAX_TIMELINE_SLOTS = 150;
         const ISOLATED_DIM_FACTOR = 0.2;
 
+        const canvasWrapper = document.getElementById('canvasWrapper');
         const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d');
         const instructionsBanner = document.getElementById('instructions');
@@ -1242,9 +1378,20 @@
         const saveFeedback = document.getElementById('saveFeedback');
         const eraseSourceOnCrop = document.getElementById('eraseSourceOnCrop');
 
+        // Biblioteca de Objetos
+        const btnToggleLibrary = document.getElementById('btnToggleLibrary');
+        const libraryPanel = document.getElementById('libraryPanel');
+        const libraryCountBadge = document.getElementById('libraryCountBadge');
+        const btnAddActiveToLibrary = document.getElementById('btnAddActiveToLibrary');
+        const btnHideLibrary = document.getElementById('btnHideLibrary');
+        const libraryGrid = document.getElementById('libraryGrid');
+        const emptyLibraryMsg = document.getElementById('emptyLibraryMsg');
+
         // Menu de contexto
         const contextMenu = document.getElementById('contextMenu');
         const ctxHeader = document.getElementById('ctxHeader');
+        const ctxAddToLibrary = document.getElementById('ctxAddToLibrary');
+        const ctxAddLibHint = document.getElementById('ctxAddLibHint');
         const ctxIsolate = document.getElementById('ctxIsolate');
         const ctxIsolateLabel = document.getElementById('ctxIsolateLabel');
         const ctxIsolateHint = document.getElementById('ctxIsolateHint');
@@ -1372,6 +1519,12 @@
         let selectedObjectIds = new Set();
         let isolatedObjectId = null;
         let objectCounter = 1;
+
+        // Estado da Biblioteca de Objetos
+        let objectLibrary = [];
+        let libraryCounter = 1;
+        let libraryVisible = false;
+        let libraryDragSession = null; // { item, ghostEl, hoverTargetObjId, worldPt, isOverCanvas }
 
         let editMode = 'transform';
         let dragState = null;
@@ -1533,6 +1686,338 @@
                 toggleIsolateObject(isolatedObjectId);
             }
         });
+
+        // ==================== BIBLIOTECA DE OBJETOS (CRUD, VISIBILIDADE E ARRASTAR) ====================
+
+        function setLibraryVisibility(visible) {
+            libraryVisible = Boolean(visible);
+            libraryPanel.style.display = libraryVisible ? 'flex' : 'none';
+            btnToggleLibrary.classList.toggle('active-btn', libraryVisible);
+            btnToggleLibrary.textContent = `📚 Biblioteca (${objectLibrary.length})`;
+            libraryCountBadge.textContent = `${objectLibrary.length} ${objectLibrary.length === 1 ? 'item' : 'itens'}`;
+        }
+
+        btnToggleLibrary.addEventListener('click', () => {
+            setLibraryVisibility(!libraryVisible);
+            persistToLocalStorage();
+        });
+
+        btnHideLibrary.addEventListener('click', () => {
+            setLibraryVisibility(false);
+            persistToLocalStorage();
+        });
+
+        function addObjectToLibrary(obj) {
+            if (!obj) {
+                showFeedback('Selecione um objeto para adicionar à biblioteca.');
+                return;
+            }
+            recordHistory();
+            const bmp = getBitmapForFrame(obj, currentFrameIndex);
+            const sourceDataUrl = bmp.dataUrl || obj.dataUrl;
+
+            const clonedOverrides = {};
+            const ov = ensureBitmapOverrides(obj);
+            Object.keys(ov).forEach(fk => {
+                if (ov[fk] && ov[fk].dataUrl) {
+                    const ovImg = new Image();
+                    ovImg.src = ov[fk].dataUrl;
+                    clonedOverrides[fk] = { dataUrl: ov[fk].dataUrl, img: ovImg };
+                }
+            });
+
+            const previewImg = new Image();
+            previewImg.onload = () => renderLibraryUI();
+            previewImg.src = sourceDataUrl;
+
+            const libItem = {
+                id: libraryCounter++,
+                name: obj.name,
+                dataUrl: sourceDataUrl,
+                img: previewImg,
+                bitmapOverrides: clonedOverrides,
+                width: obj.width,
+                height: obj.height,
+                pivotX: obj.pivotX,
+                pivotY: obj.pivotY
+            };
+
+            objectLibrary.push(libItem);
+            setLibraryVisibility(true);
+            renderLibraryUI();
+            persistToLocalStorage();
+            showFeedback(`"${obj.name}" adicionado à Biblioteca de Objetos.`);
+        }
+
+        btnAddActiveToLibrary.addEventListener('click', () => {
+            const obj = getActiveObject();
+            addObjectToLibrary(obj);
+        });
+
+        function removeLibraryItem(libId) {
+            recordHistory();
+            objectLibrary = objectLibrary.filter(item => item.id !== libId);
+            renderLibraryUI();
+            persistToLocalStorage();
+            showFeedback('Item removido da biblioteca.');
+        }
+
+        function insertLibraryItemAtWorld(libItem, worldX, worldY) {
+            if (!libItem) return;
+            if (isAnimating) stopAnimation();
+            recordHistory();
+
+            const id = objectCounter++;
+            const img = new Image();
+            img.onload = () => {
+                renderObjectsUI();
+                redraw();
+            };
+            img.src = libItem.dataUrl;
+
+            const clonedOverrides = {};
+            if (libItem.bitmapOverrides) {
+                Object.keys(libItem.bitmapOverrides).forEach(fk => {
+                    const entry = libItem.bitmapOverrides[fk];
+                    if (entry && entry.dataUrl) {
+                        const ovImg = new Image();
+                        ovImg.src = entry.dataUrl;
+                        clonedOverrides[fk] = { dataUrl: entry.dataUrl, img: ovImg };
+                    }
+                });
+            }
+
+            const newObj = {
+                id,
+                name: libItem.name,
+                dataUrl: libItem.dataUrl,
+                img,
+                bitmapOverrides: clonedOverrides,
+                width: libItem.width,
+                height: libItem.height,
+                pivotX: libItem.pivotX,
+                pivotY: libItem.pivotY,
+                visible: true,
+                keyframes: {
+                    [currentFrameIndex]: {
+                        x: Math.round(worldX),
+                        y: Math.round(worldY),
+                        rotation: 0,
+                        scaleX: 1,
+                        scaleY: 1,
+                        opacity: 1,
+                        easing: 'linear'
+                    }
+                }
+            };
+
+            bitmapObjects.push(newObj);
+            if (isolatedObjectId === null) {
+                selectSingleObject(newObj.id);
+            }
+            setEditMode('transform');
+            buildTimelineTrack();
+            renderObjectsUI();
+            persistToLocalStorage();
+            redraw();
+            showFeedback(`"${libItem.name}" inserido da biblioteca no palco.`);
+        }
+
+        function replaceObjectWithLibraryItem(targetObj, libItem) {
+            if (!targetObj || !libItem) return;
+            if (isAnimating) stopAnimation();
+            recordHistory();
+
+            const newImg = new Image();
+            newImg.onload = () => {
+                renderObjectsUI();
+                redraw();
+            };
+            newImg.src = libItem.dataUrl;
+
+            // Ajusta proporção do pivô para a nova peça mantendo a âncora atual no palco
+            const normPx = targetObj.width > 0 ? targetObj.pivotX / targetObj.width : 0.5;
+            const normPy = targetObj.height > 0 ? targetObj.pivotY / targetObj.height : 0.5;
+
+            targetObj.name = libItem.name;
+            targetObj.width = libItem.width;
+            targetObj.height = libItem.height;
+            targetObj.pivotX = libItem.width * normPx;
+            targetObj.pivotY = libItem.height * normPy;
+
+            const keyCount = Object.keys(targetObj.keyframes).length;
+            if (keyCount > 1) {
+                // Se o objeto já possui animação com múltiplos keyframes, troca o bitmap no quadro atual
+                const overrides = ensureBitmapOverrides(targetObj);
+                overrides[currentFrameIndex] = {
+                    dataUrl: libItem.dataUrl,
+                    img: newImg
+                };
+                if (!targetObj.keyframes[currentFrameIndex]) {
+                    setObjectKeyframe(targetObj, currentFrameIndex);
+                }
+            } else {
+                targetObj.dataUrl = libItem.dataUrl;
+                targetObj.img = newImg;
+                targetObj.bitmapOverrides = {};
+            }
+
+            if (isolatedObjectId === null) {
+                selectSingleObject(targetObj.id);
+            }
+            buildTimelineTrack();
+            renderObjectsUI();
+            persistToLocalStorage();
+            redraw();
+            showFeedback(`Objeto substituído por "${libItem.name}" da biblioteca.`);
+        }
+
+        function startLibraryItemDrag(libItem, startEvent) {
+            if (isAnimating) stopAnimation();
+            hideContextMenu();
+
+            const ghost = document.createElement('div');
+            ghost.className = 'library-drag-ghost';
+            const gImg = document.createElement('img');
+            gImg.src = libItem.dataUrl;
+            const gLabel = document.createElement('span');
+            gLabel.textContent = `Inserir: ${libItem.name}`;
+            ghost.appendChild(gImg);
+            ghost.appendChild(gLabel);
+            ghost.style.left = `${startEvent.clientX}px`;
+            ghost.style.top = `${startEvent.clientY}px`;
+            document.body.appendChild(ghost);
+
+            libraryDragSession = {
+                item: libItem,
+                ghostEl: ghost,
+                ghostLabelEl: gLabel,
+                hoverTargetObjId: null,
+                worldPt: null,
+                isOverCanvas: false
+            };
+        }
+
+        window.addEventListener('pointermove', (e) => {
+            if (!libraryDragSession) return;
+            libraryDragSession.ghostEl.style.left = `${e.clientX}px`;
+            libraryDragSession.ghostEl.style.top = `${e.clientY}px`;
+
+            const rect = canvas.getBoundingClientRect();
+            const isInsideCanvas = (
+                e.clientX >= rect.left &&
+                e.clientX <= rect.right &&
+                e.clientY >= rect.top &&
+                e.clientY <= rect.bottom
+            );
+
+            libraryDragSession.isOverCanvas = isInsideCanvas;
+            canvasWrapper.classList.toggle('library-drop-active', isInsideCanvas);
+
+            if (isInsideCanvas) {
+                const pt = screenToWorld(e.clientX, e.clientY);
+                libraryDragSession.worldPt = pt;
+
+                let hitObj = null;
+                for (let i = bitmapObjects.length - 1; i >= 0; i--) {
+                    const cand = bitmapObjects[i];
+                    if (isolatedObjectId !== null && cand.id !== isolatedObjectId) continue;
+                    if (hitTestObject(cand, pt.x, pt.y)) {
+                        hitObj = cand;
+                        break;
+                    }
+                }
+
+                libraryDragSession.hoverTargetObjId = hitObj ? hitObj.id : null;
+                libraryDragSession.ghostLabelEl.textContent = hitObj
+                    ? `⇄ Trocar "${hitObj.name}"`
+                    : `+ Inserir "${libraryDragSession.item.name}"`;
+            } else {
+                libraryDragSession.hoverTargetObjId = null;
+                libraryDragSession.worldPt = null;
+                libraryDragSession.ghostLabelEl.textContent = libraryDragSession.item.name;
+            }
+            redraw();
+        });
+
+        window.addEventListener('pointerup', () => {
+            if (!libraryDragSession) return;
+            const session = libraryDragSession;
+            libraryDragSession = null;
+            canvasWrapper.classList.remove('library-drop-active');
+            if (session.ghostEl && session.ghostEl.parentNode) {
+                session.ghostEl.parentNode.removeChild(session.ghostEl);
+            }
+
+            if (session.isOverCanvas && session.worldPt) {
+                if (session.hoverTargetObjId !== null) {
+                    const targetObj = bitmapObjects.find(o => o.id === session.hoverTargetObjId);
+                    if (targetObj) {
+                        replaceObjectWithLibraryItem(targetObj, session.item);
+                    }
+                } else {
+                    insertLibraryItemAtWorld(session.item, session.worldPt.x, session.worldPt.y);
+                }
+            } else {
+                redraw();
+            }
+        });
+
+        function renderLibraryUI() {
+            setLibraryVisibility(libraryVisible);
+            libraryGrid.innerHTML = '';
+
+            if (objectLibrary.length === 0) {
+                libraryGrid.style.display = 'none';
+                emptyLibraryMsg.style.display = 'block';
+                return;
+            }
+
+            libraryGrid.style.display = 'grid';
+            emptyLibraryMsg.style.display = 'none';
+
+            objectLibrary.forEach((item) => {
+                const card = document.createElement('div');
+                card.className = 'library-card';
+                card.title = `Arraste "${item.name}" para o canvas para inserir ou sobre um objeto para trocar`;
+
+                const actions = document.createElement('div');
+                actions.className = 'library-card-actions';
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'library-mini-btn';
+                delBtn.textContent = '✕';
+                delBtn.title = 'Remover da biblioteca';
+                delBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    removeLibraryItem(item.id);
+                });
+                actions.appendChild(delBtn);
+
+                const img = document.createElement('img');
+                img.className = 'library-card-thumb';
+                img.src = item.dataUrl;
+                img.draggable = false;
+
+                const nameEl = document.createElement('div');
+                nameEl.className = 'library-card-name';
+                nameEl.textContent = item.name;
+
+                card.appendChild(actions);
+                card.appendChild(img);
+                card.appendChild(nameEl);
+
+                card.addEventListener('pointerdown', (e) => {
+                    if (e.button !== 0) return;
+                    e.preventDefault();
+                    startLibraryItemDrag(item, e);
+                });
+
+                libraryGrid.appendChild(card);
+            });
+        }
 
         // ==================== SINCRONIZAÇÃO DE LIMITES E ONION SKIN ====================
 
@@ -1774,7 +2259,6 @@
                 return { ...obj.keyframes[frameIdx], isKeyframe: true, isInterpolated: false };
             }
 
-            // Fora do intervalo entre dois keyframes: mantém o keyframe de referência sem interpolar
             if (frameIdx < keys[0]) {
                 return { ...obj.keyframes[keys[0]], isKeyframe: false, isInterpolated: false };
             }
@@ -1875,6 +2359,18 @@
                 selectedObjectIds: Array.from(selectedObjectIds),
                 isolatedObjectId,
                 objectCounter,
+                libraryCounter,
+                libraryVisible,
+                objectLibrary: objectLibrary.map(item => ({
+                    id: item.id,
+                    name: item.name,
+                    dataUrl: item.dataUrl,
+                    bitmapOverrides: serializeBitmapOverrides(item),
+                    width: item.width,
+                    height: item.height,
+                    pivotX: item.pivotX,
+                    pivotY: item.pivotY
+                })),
                 timelineCapacity,
                 totalFrames,
                 currentFrameIndex,
@@ -1935,6 +2431,8 @@
             selectedObjectIds = new Set(Array.isArray(snap.selectedObjectIds) ? snap.selectedObjectIds : (activeObjectId ? [activeObjectId] : []));
             isolatedObjectId = snap.isolatedObjectId ?? null;
             objectCounter = snap.objectCounter;
+            libraryCounter = snap.libraryCounter || 1;
+            libraryVisible = Boolean(snap.libraryVisible);
             totalFrames = snap.totalFrames || 25;
             timelineCapacity = snap.timelineCapacity || Math.max(30, totalFrames + 5);
             currentFrameIndex = Math.min(totalFrames - 1, Math.max(0, snap.currentFrameIndex || 0));
@@ -1976,9 +2474,29 @@
                 return { ...o, img, bitmapOverrides: restoredOverrides };
             }));
 
+            const rawLib = Array.isArray(snap.objectLibrary) ? snap.objectLibrary : [];
+            objectLibrary = await Promise.all(rawLib.map(async (item) => {
+                const img = await loadImageElement(item.dataUrl);
+                const restoredOverrides = {};
+                if (item.bitmapOverrides && typeof item.bitmapOverrides === 'object') {
+                    for (const frameKey of Object.keys(item.bitmapOverrides)) {
+                        const entry = item.bitmapOverrides[frameKey];
+                        if (entry && entry.dataUrl) {
+                            const ovImg = await loadImageElement(entry.dataUrl);
+                            restoredOverrides[frameKey] = {
+                                dataUrl: entry.dataUrl,
+                                img: ovImg
+                            };
+                        }
+                    }
+                }
+                return { ...item, img, bitmapOverrides: restoredOverrides };
+            }));
+
             syncSelectionConsistency();
             syncIsolationConsistency();
             buildTimelineTrack();
+            renderLibraryUI();
             renderObjectsUI();
             renderBaseImagesUI();
             updateUndoRedoButtons();
@@ -3094,6 +3612,9 @@
             const hasMultipleLayers = bitmapObjects.length > 1;
             const isIsoLocked = isolatedObjectId !== null;
 
+            ctxAddToLibrary.disabled = !targetObj;
+            ctxAddLibHint.textContent = targetObj ? targetObj.name : 'Selecione objeto';
+
             if (targetObj) {
                 const isThisIsolated = isolatedObjectId === targetObj.id;
                 ctxIsolate.disabled = false;
@@ -3152,7 +3673,7 @@
             ctxDelete.disabled = !hasSelection;
 
             contextMenu.style.left = `${Math.min(window.innerWidth - 270, Math.max(8, clientX))}px`;
-            contextMenu.style.top = `${Math.min(window.innerHeight - 360, Math.max(8, clientY))}px`;
+            contextMenu.style.top = `${Math.min(window.innerHeight - 390, Math.max(8, clientY))}px`;
             contextMenu.classList.add('open');
         }
 
@@ -3163,7 +3684,10 @@
             const targetId = contextMenuTargetObjId ?? isolatedObjectId ?? activeObjectId;
             hideContextMenu();
 
-            if (action === 'isolate') {
+            if (action === 'addToLibrary') {
+                const targetObj = bitmapObjects.find(o => o.id === targetId);
+                if (targetObj) addObjectToLibrary(targetObj);
+            } else if (action === 'isolate') {
                 if (targetId !== null && targetId !== undefined) toggleIsolateObject(targetId);
             } else if (action === 'bringForward') bringForwardSelection();
             else if (action === 'sendBackward') sendBackwardSelection();
@@ -3717,7 +4241,7 @@
         modeMoveBase.addEventListener('click', () => setEditMode('moveBase'));
         modePan.addEventListener('click', () => setEditMode('pan'));
 
-        // ==================== RENDERIZAÇÃO NO CANVAS PRINCIPAL (INCLUINDO ONION SKIN E ISOLAMENTO) ====================
+        // ==================== RENDERIZAÇÃO NO CANVAS PRINCIPAL ====================
 
         function drawOnionSkinGhosts() {
             if (!onionSkinEnabled || cleanPreviewMode || isAnimating) return;
@@ -3928,6 +4452,24 @@
                 ctx.scale(tr.scaleX, tr.scaleY);
                 ctx.drawImage(bmp.img, -obj.pivotX, -obj.pivotY, obj.width, obj.height);
                 ctx.restore();
+
+                // Destaque visual quando arrastando item da biblioteca sobre um objeto alvo
+                if (libraryDragSession && libraryDragSession.hoverTargetObjId === obj.id) {
+                    const h = getGizmoHandles(obj, tr);
+                    ctx.save();
+                    ctx.strokeStyle = '#7c3aed';
+                    ctx.fillStyle = 'rgba(124, 58, 237, 0.16)';
+                    ctx.lineWidth = 2.5 / zoomScale;
+                    ctx.beginPath();
+                    ctx.moveTo(h.tl.x, h.tl.y);
+                    ctx.lineTo(h.tr.x, h.tr.y);
+                    ctx.lineTo(h.br.x, h.br.y);
+                    ctx.lineTo(h.bl.x, h.bl.y);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+                }
             });
 
             if (!isAnimating) {
@@ -5209,6 +5751,7 @@
             activeObjectId = null;
             selectedObjectIds.clear();
             isolatedObjectId = null;
+            objectLibrary = [];
             currentFrameIndex = 0;
             totalFrames = 25;
             timelineCapacity = 30;
@@ -5217,6 +5760,7 @@
             localStorage.removeItem(STORAGE_KEY);
             syncIsolationConsistency();
             buildTimelineTrack();
+            renderLibraryUI();
             renderObjectsUI();
             renderBaseImagesUI();
             redraw();
@@ -5229,6 +5773,7 @@
                 updateOnionSkinButtonUI();
                 syncIsolationConsistency();
                 buildTimelineTrack();
+                renderLibraryUI();
                 renderObjectsUI();
                 renderBaseImagesUI();
             }
