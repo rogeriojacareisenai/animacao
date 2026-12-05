@@ -120,6 +120,11 @@
             justify-content: space-between;
             gap: 8px;
         }
+        #instructions.isolated-banner {
+            background: #fffbeb;
+            border-left-color: #d97706;
+            color: #92400e;
+        }
 
         .canvas-wrapper {
             flex: 1;
@@ -146,7 +151,7 @@
         /* Menu de contexto (botão direito) */
         .context-menu {
             position: fixed;
-            min-width: 245px;
+            min-width: 255px;
             background: #ffffff;
             border: 1px solid #cbd5e1;
             border-radius: 7px;
@@ -186,6 +191,11 @@
         .ctx-item:hover:not(:disabled) {
             background: #eff6ff;
             color: #0056b3;
+        }
+        .ctx-item.isolate-active {
+            background: #fef3c7;
+            color: #92400e;
+            font-weight: bold;
         }
         .ctx-item.danger:hover:not(:disabled) {
             background: #fef2f2;
@@ -333,7 +343,6 @@
             gap: 3px;
         }
 
-        /* Régua superior com marcadores arrastáveis (Início Onion Skin, Fim Onion Skin e Fim de Frames em Vermelho) */
         .timeline-markers-ruler {
             position: relative;
             height: 22px;
@@ -541,6 +550,14 @@
             background: #dbeafe;
             border-color: #007bff;
         }
+        .row-item.isolated-obj {
+            background: #fef3c7;
+            border-color: #d97706;
+            box-shadow: inset 3px 0 0 #d97706;
+        }
+        .row-item.dimmed-obj {
+            opacity: 0.45;
+        }
         .row-item.hidden-obj {
             opacity: 0.65;
             background: #f1f3f5;
@@ -666,6 +683,10 @@
         }
         .badge-grp {
             background: #2563eb;
+            color: #ffffff;
+        }
+        .badge-iso {
+            background: #d97706;
             color: #ffffff;
         }
         .item-name {
@@ -959,10 +980,13 @@
 
             <div id="instructions">
                 <span id="instructionText">Clique seleciona; Shift+Clique alterna no grupo; arraste em área vazia para selecionar em grupo. Botão direito abre o menu de camadas.</span>
-                <label class="vis-label" title="Quando ativado, o recorte remove os pixels da imagem original (estilo cut-out)">
-                    <input type="checkbox" id="eraseSourceOnCrop" checked>
-                    <span>Apagar área da base ao recortar</span>
-                </label>
+                <div class="tool-group">
+                    <button type="button" id="btnExitIsolate" class="btn-sm btn-warning" style="display:none;" title="Sair do modo de isolamento">🔓 Sair do Isolamento</button>
+                    <label class="vis-label" title="Quando ativado, o recorte remove os pixels da imagem original (estilo cut-out)">
+                        <input type="checkbox" id="eraseSourceOnCrop" checked>
+                        <span>Apagar área da base ao recortar</span>
+                    </label>
+                </div>
             </div>
 
             <div class="canvas-wrapper">
@@ -981,6 +1005,7 @@
                         <div class="divider"></div>
                         <button type="button" id="btnSetKeyframe" class="btn-warning" title="Gravar Keyframe no quadro atual para o objeto/grupo selecionado">◆ +Keyframe</button>
                         <button type="button" id="btnDelKeyframe" class="btn-sm btn-danger" title="Remover Keyframe do quadro atual">✕ Keyframe</button>
+                        <button type="button" id="btnClearFrame" class="btn-sm btn-danger" title="Limpar quadro atual (remove keyframe e variante de bitmap do quadro; interpola apenas entre keyframes)">🧹 Limpar Quadro</button>
                         <div class="divider"></div>
                         <button type="button" id="btnOnionSkin" class="btn-sm" title="Ativar/Desativar visualização fantasma (Onion Skin) dos quadros anteriores e posteriores">🧅 Onion Skin</button>
                         <button type="button" id="btnPreviewClean" class="btn-success" title="Reproduzir sem gizmos, sem onion skin e sem imagem base de fundo">🎬 Preview Limpo</button>
@@ -1080,6 +1105,11 @@
     <!-- ==================== MENU DE CONTEXTO (BOTÃO DIREITO) ==================== -->
     <div class="context-menu" id="contextMenu" role="menu">
         <div class="ctx-header" id="ctxHeader">Camada / Seleção</div>
+        <button type="button" class="ctx-item" id="ctxIsolate" data-action="isolate">
+            <span id="ctxIsolateLabel">Isolar objeto</span>
+            <span class="ctx-hint" id="ctxIsolateHint">Foco exclusivo</span>
+        </button>
+        <div class="ctx-sep"></div>
         <button type="button" class="ctx-item" id="ctxBringForward" data-action="bringForward">
             <span>Trazer à frente</span>
             <span class="ctx-hint">+1 nível</span>
@@ -1099,15 +1129,19 @@
         <div class="ctx-sep"></div>
         <button type="button" class="ctx-item" id="ctxFlipH" data-action="flipH">
             <span>Espelhar horizontalmente</span>
-            <span class="ctx-hint" id="ctxFlipHint">Seleção</span>
+            <span class="ctx-hint" id="ctxFlipHint">Camada</span>
+        </button>
+        <button type="button" class="ctx-item" id="ctxClearFrame" data-action="clearFrame">
+            <span>Limpar quadro atual</span>
+            <span class="ctx-hint" id="ctxClearHint">Sem interpolação forçada</span>
         </button>
         <button type="button" class="ctx-item" id="ctxDuplicate" data-action="duplicate">
-            <span>Duplicar</span>
-            <span class="ctx-hint" id="ctxDupHint">Seleção</span>
+            <span>Duplicar camada</span>
+            <span class="ctx-hint" id="ctxDupHint">Herda timeline</span>
         </button>
         <button type="button" class="ctx-item danger" id="ctxDelete" data-action="delete">
-            <span>Excluir</span>
-            <span class="ctx-hint" id="ctxDelHint">Seleção</span>
+            <span>Remover camada</span>
+            <span class="ctx-hint" id="ctxDelHint">Camada</span>
         </button>
     </div>
 
@@ -1198,24 +1232,32 @@
         const MIN_ZOOM = 0.25;
         const MAX_ZOOM = 6.0;
         const MAX_TIMELINE_SLOTS = 150;
+        const ISOLATED_DIM_FACTOR = 0.2;
 
         const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d');
+        const instructionsBanner = document.getElementById('instructions');
         const instructionText = document.getElementById('instructionText');
+        const btnExitIsolate = document.getElementById('btnExitIsolate');
         const saveFeedback = document.getElementById('saveFeedback');
         const eraseSourceOnCrop = document.getElementById('eraseSourceOnCrop');
 
         // Menu de contexto
         const contextMenu = document.getElementById('contextMenu');
         const ctxHeader = document.getElementById('ctxHeader');
+        const ctxIsolate = document.getElementById('ctxIsolate');
+        const ctxIsolateLabel = document.getElementById('ctxIsolateLabel');
+        const ctxIsolateHint = document.getElementById('ctxIsolateHint');
         const ctxBringForward = document.getElementById('ctxBringForward');
         const ctxSendBackward = document.getElementById('ctxSendBackward');
         const ctxBringToFront = document.getElementById('ctxBringToFront');
         const ctxSendToBack = document.getElementById('ctxSendToBack');
         const ctxFlipH = document.getElementById('ctxFlipH');
+        const ctxClearFrame = document.getElementById('ctxClearFrame');
         const ctxDuplicate = document.getElementById('ctxDuplicate');
         const ctxDelete = document.getElementById('ctxDelete');
         const ctxFlipHint = document.getElementById('ctxFlipHint');
+        const ctxClearHint = document.getElementById('ctxClearHint');
         const ctxDupHint = document.getElementById('ctxDupHint');
         const ctxDelHint = document.getElementById('ctxDelHint');
 
@@ -1265,6 +1307,7 @@
         const btnLastFrame = document.getElementById('btnLastFrame');
         const btnSetKeyframe = document.getElementById('btnSetKeyframe');
         const btnDelKeyframe = document.getElementById('btnDelKeyframe');
+        const btnClearFrame = document.getElementById('btnClearFrame');
         const btnPreviewClean = document.getElementById('btnPreviewClean');
 
         // Painéis laterais
@@ -1327,6 +1370,7 @@
         let bitmapObjects = [];
         let activeObjectId = null;
         let selectedObjectIds = new Set();
+        let isolatedObjectId = null;
         let objectCounter = 1;
 
         let editMode = 'transform';
@@ -1342,16 +1386,16 @@
         let keyboardPanRaf = null;
 
         // Timeline, limites e Onion Skin
-        let timelineCapacity = 30;      // Quantidade total de slots visíveis na régua
-        let totalFrames = 25;           // Quantidade de frames ativos (marcador vermelho)
+        let timelineCapacity = 30;
+        let totalFrames = 25;
         let currentFrameIndex = 0;
         let isTimelineScrubbing = false;
 
         let onionSkinEnabled = true;
-        let onionSkinStartFrame = 0;    // Marcador verde (início do intervalo do Onion Skin)
-        let onionSkinEndFrame = 4;      // Marcador azul (fim do intervalo do Onion Skin)
+        let onionSkinStartFrame = 0;
+        let onionSkinEndFrame = 4;
         let onionSkinOpacity = 0.25;
-        let activeMarkerDrag = null;    // 'onionStart' | 'onionEnd' | 'frameLimit'
+        let activeMarkerDrag = null;
 
         let isAnimating = false;
         let cleanPreviewMode = false;
@@ -1382,7 +1426,6 @@
         const pxPressedPanKeys = new Set();
         let pxKeyboardPanRaf = null;
 
-        // Cache offscreen para tingimento sutil do Onion Skin (anterior esverdeado / posterior azulado)
         const onionTintCanvas = document.createElement('canvas');
         const onionTintCtx = onionTintCanvas.getContext('2d');
 
@@ -1412,6 +1455,84 @@
             if (bitmapObjects.length === 0) return null;
             return bitmapObjects.find(o => o.id === activeObjectId) || null;
         }
+
+        function getIsolatedObject() {
+            if (isolatedObjectId === null || isolatedObjectId === undefined) return null;
+            return bitmapObjects.find(o => o.id === isolatedObjectId) || null;
+        }
+
+        function syncIsolationConsistency() {
+            if (isolatedObjectId !== null && !bitmapObjects.some(o => o.id === isolatedObjectId)) {
+                isolatedObjectId = null;
+            }
+            const isoObj = getIsolatedObject();
+            if (isoObj) {
+                activeObjectId = isoObj.id;
+                selectedObjectIds = new Set([isoObj.id]);
+            }
+            updateIsolationBannerUI();
+        }
+
+        function updateIsolationBannerUI() {
+            const isoObj = getIsolatedObject();
+            if (isoObj) {
+                instructionsBanner.classList.add('isolated-banner');
+                btnExitIsolate.style.display = 'inline-flex';
+                instructionText.textContent = `ISOLADO: "${isoObj.name}" — apenas este objeto pode ser manipulado; os demais têm opacidade reduzida.`;
+            } else {
+                instructionsBanner.classList.remove('isolated-banner');
+                btnExitIsolate.style.display = 'none';
+                setInstructionForCurrentMode();
+            }
+        }
+
+        function setInstructionForCurrentMode() {
+            if (getIsolatedObject()) {
+                const isoObj = getIsolatedObject();
+                instructionText.textContent = `ISOLADO: "${isoObj.name}" — apenas este objeto pode ser manipulado; os demais têm opacidade reduzida.`;
+                return;
+            }
+            if (editMode === 'transform') {
+                instructionText.textContent = 'Clique seleciona; Shift+Clique alterna no grupo; arraste em área vazia para selecionar em grupo. Botão direito abre o menu de camadas.';
+            } else if (editMode === 'pivot') {
+                instructionText.textContent = 'Centro de Rotação: Clique ou arraste sobre o objeto para posicionar o eixo de rotação (pivô).';
+            } else if (editMode === 'cropRect') {
+                instructionText.textContent = 'Recorte Retangular: Clique e arraste sobre a imagem base para extrair um novo objeto.';
+            } else if (editMode === 'cropLasso') {
+                instructionText.textContent = 'Recorte Laço: Clique pontos contornando a peça. Duplo clique ou clique no ponto inicial para fechar.';
+            } else if (editMode === 'moveBase') {
+                instructionText.textContent = 'Mover Base: Arraste a imagem base para reposicioná-la no palco.';
+            } else if (editMode === 'pan') {
+                instructionText.textContent = 'Modo Pan: Arraste a tela ou use as Setas do teclado.';
+            }
+        }
+
+        function toggleIsolateObject(objId) {
+            const target = bitmapObjects.find(o => o.id === objId);
+            if (!target) return;
+            recordHistory();
+            if (isolatedObjectId === objId) {
+                isolatedObjectId = null;
+                showFeedback(`Isolamento removido de "${target.name}".`);
+            } else {
+                isolatedObjectId = objId;
+                target.visible = true;
+                selectSingleObject(objId);
+                showFeedback(`Objeto "${target.name}" isolado. Os demais estão com opacidade reduzida.`);
+            }
+            syncIsolationConsistency();
+            buildTimelineTrack();
+            renderObjectsUI();
+            renderBaseImagesUI();
+            persistToLocalStorage();
+            redraw();
+        }
+
+        btnExitIsolate.addEventListener('click', () => {
+            if (isolatedObjectId !== null) {
+                toggleIsolateObject(isolatedObjectId);
+            }
+        });
 
         // ==================== SINCRONIZAÇÃO DE LIMITES E ONION SKIN ====================
 
@@ -1471,9 +1592,18 @@
                 const firstId = selectedObjectIds.values().next().value;
                 activeObjectId = firstId;
             }
+            if (isolatedObjectId !== null && validIds.has(isolatedObjectId)) {
+                activeObjectId = isolatedObjectId;
+                selectedObjectIds = new Set([isolatedObjectId]);
+            } else if (isolatedObjectId !== null) {
+                isolatedObjectId = null;
+            }
         }
 
         function selectSingleObject(objId) {
+            if (isolatedObjectId !== null && objId !== null && objId !== isolatedObjectId) {
+                return;
+            }
             selectedObjectIds.clear();
             if (objId !== null && objId !== undefined) {
                 activeObjectId = objId;
@@ -1484,6 +1614,9 @@
         }
 
         function toggleObjectInGroup(objId) {
+            if (isolatedObjectId !== null && objId !== isolatedObjectId) {
+                return;
+            }
             if (selectedObjectIds.has(objId)) {
                 selectedObjectIds.delete(objId);
                 if (activeObjectId === objId) {
@@ -1616,7 +1749,7 @@
             };
         }
 
-        // ==================== INTERPOLAÇÃO E KEYFRAMES ====================
+        // ==================== INTERPOLAÇÃO E KEYFRAMES (APENAS ENTRE KEYFRAMES) ====================
 
         function normalizeAngle(rad) {
             while (rad > Math.PI) rad -= Math.PI * 2;
@@ -1634,28 +1767,34 @@
         function getInterpolatedTransform(obj, frameIdx) {
             const keys = Object.keys(obj.keyframes).map(Number).sort((a, b) => a - b);
             if (keys.length === 0) {
-                return { x: canvas.width / 2, y: canvas.height / 2, rotation: 0, scaleX: 1, scaleY: 1, opacity: 1, easing: 'linear', isKeyframe: false };
+                return { x: canvas.width / 2, y: canvas.height / 2, rotation: 0, scaleX: 1, scaleY: 1, opacity: 1, easing: 'linear', isKeyframe: false, isInterpolated: false };
             }
 
             if (obj.keyframes[frameIdx]) {
-                return { ...obj.keyframes[frameIdx], isKeyframe: true };
+                return { ...obj.keyframes[frameIdx], isKeyframe: true, isInterpolated: false };
             }
 
-            if (frameIdx <= keys[0]) {
-                return { ...obj.keyframes[keys[0]], isKeyframe: false };
+            // Fora do intervalo entre dois keyframes: mantém o keyframe de referência sem interpolar
+            if (frameIdx < keys[0]) {
+                return { ...obj.keyframes[keys[0]], isKeyframe: false, isInterpolated: false };
             }
-            if (frameIdx >= keys[keys.length - 1]) {
-                return { ...obj.keyframes[keys[keys.length - 1]], isKeyframe: false };
+            if (frameIdx > keys[keys.length - 1]) {
+                return { ...obj.keyframes[keys[keys.length - 1]], isKeyframe: false, isInterpolated: false };
             }
 
-            let prevFrame = keys[0];
-            let nextFrame = keys[keys.length - 1];
+            let prevFrame = null;
+            let nextFrame = null;
             for (let i = 0; i < keys.length - 1; i++) {
                 if (frameIdx > keys[i] && frameIdx < keys[i + 1]) {
                     prevFrame = keys[i];
                     nextFrame = keys[i + 1];
                     break;
                 }
+            }
+
+            if (prevFrame === null || nextFrame === null) {
+                const nearestKey = keys.filter(k => k < frameIdx).pop() ?? keys[0];
+                return { ...obj.keyframes[nearestKey], isKeyframe: false, isInterpolated: false };
             }
 
             const k1 = obj.keyframes[prevFrame];
@@ -1673,7 +1812,8 @@
                 scaleY: k1.scaleY + (k2.scaleY - k1.scaleY) * t,
                 opacity: (k1.opacity ?? 1) + ((k2.opacity ?? 1) - (k1.opacity ?? 1)) * t,
                 easing: k1.easing || 'linear',
-                isKeyframe: false
+                isKeyframe: false,
+                isInterpolated: true
             };
         }
 
@@ -1688,19 +1828,6 @@
                 opacity: partialProps.opacity !== undefined ? partialProps.opacity : current.opacity,
                 easing: partialProps.easing !== undefined ? partialProps.easing : (obj.keyframes[frameIdx]?.easing || easingSelect.value || 'linear')
             };
-        }
-
-        function deleteObjectKeyframe(obj, frameIdx) {
-            const keys = Object.keys(obj.keyframes);
-            if (keys.length <= 1) {
-                showFeedback('O objeto precisa manter pelo menos 1 keyframe.');
-                return false;
-            }
-            if (obj.keyframes[frameIdx]) {
-                delete obj.keyframes[frameIdx];
-                return true;
-            }
-            return false;
         }
 
         // ==================== ALTERAÇÃO DE CENTRO DE ROTAÇÃO (PIVÔ) ====================
@@ -1746,6 +1873,7 @@
                 baseCounter,
                 activeObjectId,
                 selectedObjectIds: Array.from(selectedObjectIds),
+                isolatedObjectId,
                 objectCounter,
                 timelineCapacity,
                 totalFrames,
@@ -1805,6 +1933,7 @@
             baseCounter = snap.baseCounter;
             activeObjectId = snap.activeObjectId;
             selectedObjectIds = new Set(Array.isArray(snap.selectedObjectIds) ? snap.selectedObjectIds : (activeObjectId ? [activeObjectId] : []));
+            isolatedObjectId = snap.isolatedObjectId ?? null;
             objectCounter = snap.objectCounter;
             totalFrames = snap.totalFrames || 25;
             timelineCapacity = snap.timelineCapacity || Math.max(30, totalFrames + 5);
@@ -1848,6 +1977,7 @@
             }));
 
             syncSelectionConsistency();
+            syncIsolationConsistency();
             buildTimelineTrack();
             renderObjectsUI();
             renderBaseImagesUI();
@@ -2073,7 +2203,9 @@
             img.src = dataUrl;
 
             bitmapObjects.push(obj);
-            selectSingleObject(obj.id);
+            if (isolatedObjectId === null) {
+                selectSingleObject(obj.id);
+            }
             return obj;
         }
 
@@ -2148,7 +2280,9 @@
             );
 
             bitmapObjects.push(...created);
-            selectSingleObject(created[created.length - 1].id);
+            if (isolatedObjectId === null) {
+                selectSingleObject(created[created.length - 1].id);
+            }
 
             setEditMode('transform');
             buildTimelineTrack();
@@ -2436,7 +2570,9 @@
             if (activeObj) {
                 const tr = getInterpolatedTransform(activeObj, currentFrameIndex);
                 const bmpInfo = getBitmapForFrame(activeObj, currentFrameIndex);
-                extra = tr.isKeyframe ? ' [◆ KEYFRAME]' : ' [Interpolado]';
+                if (tr.isKeyframe) extra = ' [◆ KEYFRAME]';
+                else if (tr.isInterpolated) extra = ' [Interpolado]';
+                else extra = ' [Mantido]';
                 if (bmpInfo.isOverride) extra += ' [Bitmap Próprio]';
                 if (activeObj.keyframes[currentFrameIndex]) {
                     easingSelect.value = activeObj.keyframes[currentFrameIndex].easing || 'linear';
@@ -2464,7 +2600,6 @@
             setCurrentFrame(Math.min(totalFrames - 1, slot));
         }
 
-        // Arraste dos 3 marcadores (Início Onion Skin, Fim Onion Skin, Fim de Frames em Vermelho)
         function startMarkerDrag(type, markerEl, e) {
             e.preventDefault();
             e.stopPropagation();
@@ -2490,6 +2625,14 @@
             if (isAnimating) stopAnimation();
             isTimelineScrubbing = true;
             scrubTimelineFromClientX(e.clientX);
+        });
+
+        timelineTrack.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            if (isAnimating) stopAnimation();
+            const slot = getSlotIndexFromClientX(e.clientX);
+            setCurrentFrame(Math.min(totalFrames - 1, slot));
+            openContextMenu(e.clientX, e.clientY);
         });
 
         window.addEventListener('pointermove', (e) => {
@@ -2518,7 +2661,6 @@
                     redraw();
                 } else if (activeMarkerDrag.type === 'frameLimit') {
                     let newTotal = Math.round(ratio * timelineCapacity);
-                    // Permite expandir suavemente ao arrastar até a borda direita
                     if (ratio >= 0.98 && timelineCapacity < MAX_TIMELINE_SLOTS) {
                         timelineCapacity = Math.min(MAX_TIMELINE_SLOTS, timelineCapacity + 5);
                         newTotal = timelineCapacity - 2;
@@ -2608,22 +2750,61 @@
             );
         });
 
-        btnDelKeyframe.addEventListener('click', () => {
+        // Limpa o quadro atual: interpolação ocorre apenas entre dois keyframes existentes
+        function clearFrameForTargets(frameIdx = currentFrameIndex) {
             const targets = getAllSelectedObjectsInLayerOrder();
-            if (targets.length === 0) return;
+            if (targets.length === 0) {
+                showFeedback('Selecione uma camada para limpar o quadro.');
+                return;
+            }
             recordHistory();
-            let removed = 0;
+            let clearedCount = 0;
+            let interpolatedBetweenKeys = false;
+
             targets.forEach(obj => {
-                if (deleteObjectKeyframe(obj, currentFrameIndex)) removed++;
+                const overrides = ensureBitmapOverrides(obj);
+                const hadOverride = Boolean(overrides[frameIdx]);
+                const hadKeyframe = Boolean(obj.keyframes[frameIdx]);
+
+                if (hadOverride) {
+                    delete overrides[frameIdx];
+                }
+
+                if (hadKeyframe) {
+                    const keys = Object.keys(obj.keyframes).map(Number).sort((a, b) => a - b);
+                    if (keys.length > 1) {
+                        const prevKeys = keys.filter(k => k < frameIdx);
+                        const nextKeys = keys.filter(k => k > frameIdx);
+                        delete obj.keyframes[frameIdx];
+                        clearedCount++;
+                        if (prevKeys.length > 0 && nextKeys.length > 0) {
+                            interpolatedBetweenKeys = true;
+                        }
+                    } else if (hadOverride) {
+                        clearedCount++;
+                    } else {
+                        showFeedback(`"${obj.name}" possui apenas este keyframe na timeline.`);
+                    }
+                } else if (hadOverride) {
+                    clearedCount++;
+                }
             });
-            if (removed > 0) {
+
+            if (clearedCount > 0) {
                 buildTimelineTrack();
                 renderObjectsUI();
                 persistToLocalStorage();
                 redraw();
-                showFeedback(`Keyframe removido do Quadro ${currentFrameIndex + 1}.`);
+                showFeedback(
+                    interpolatedBetweenKeys
+                        ? `Quadro ${frameIdx + 1} limpo; interpolação ativa entre keyframes vizinhos.`
+                        : `Quadro ${frameIdx + 1} limpo (sem interpolação fora de intervalo entre keyframes).`
+                );
             }
-        });
+        }
+
+        btnDelKeyframe.addEventListener('click', () => clearFrameForTargets(currentFrameIndex));
+        btnClearFrame.addEventListener('click', () => clearFrameForTargets(currentFrameIndex));
 
         function stepAnimation(timestamp) {
             if (!isAnimating) return;
@@ -2803,17 +2984,25 @@
         function duplicateSelection() {
             const selected = getAllSelectedObjectsInLayerOrder();
             if (selected.length === 0) {
-                showFeedback('Selecione um objeto ou grupo para duplicar.');
+                showFeedback('Selecione uma camada para duplicar.');
                 return;
             }
             recordHistory();
             const newIds = [];
             selected.forEach((obj) => {
                 const id = objectCounter++;
-                const clonedKeyframes = JSON.parse(JSON.stringify(obj.keyframes));
-                Object.values(clonedKeyframes).forEach(k => {
-                    k.x += 25;
-                    k.y += 25;
+                const clonedKeyframes = {};
+                Object.keys(obj.keyframes).forEach(fk => {
+                    const srcKf = obj.keyframes[fk];
+                    clonedKeyframes[fk] = {
+                        x: srcKf.x + 25,
+                        y: srcKf.y + 25,
+                        rotation: srcKf.rotation,
+                        scaleX: srcKf.scaleX,
+                        scaleY: srcKf.scaleY,
+                        opacity: srcKf.opacity ?? 1,
+                        easing: srcKf.easing || 'linear'
+                    };
                 });
 
                 const clonedOverrides = {};
@@ -2826,31 +3015,40 @@
                     }
                 });
 
+                const clonedBaseImg = new Image();
+                clonedBaseImg.src = obj.dataUrl;
+
                 const copy = {
                     id,
                     name: `${obj.name} (Cópia)`,
                     dataUrl: obj.dataUrl,
-                    img: obj.img,
+                    img: clonedBaseImg,
                     bitmapOverrides: clonedOverrides,
                     width: obj.width,
                     height: obj.height,
                     pivotX: obj.pivotX,
                     pivotY: obj.pivotY,
-                    visible: true,
+                    visible: obj.visible,
                     keyframes: clonedKeyframes
                 };
                 bitmapObjects.push(copy);
                 newIds.push(copy.id);
             });
 
-            selectedObjectIds = new Set(newIds);
-            activeObjectId = newIds[newIds.length - 1];
+            if (isolatedObjectId === null) {
+                selectedObjectIds = new Set(newIds);
+                activeObjectId = newIds[newIds.length - 1];
+            }
 
             buildTimelineTrack();
             renderObjectsUI();
             persistToLocalStorage();
             redraw();
-            showFeedback(newIds.length > 1 ? `${newIds.length} objetos duplicados como novo grupo.` : `"${bitmapObjects[bitmapObjects.length - 1].name}" criado.`);
+            showFeedback(
+                newIds.length > 1
+                    ? `${newIds.length} camadas duplicadas com todos os eventos da timeline herdados.`
+                    : `Camada "${bitmapObjects[bitmapObjects.length - 1].name}" duplicada (timeline independente herdada).`
+            );
         }
 
         function deleteSelection() {
@@ -2859,10 +3057,14 @@
             recordHistory();
             const count = selected.length;
             bitmapObjects = bitmapObjects.filter(o => !selectedObjectIds.has(o.id));
+            if (isolatedObjectId !== null && !bitmapObjects.some(o => o.id === isolatedObjectId)) {
+                isolatedObjectId = null;
+            }
             selectedObjectIds.clear();
-            activeObjectId = bitmapObjects.length > 0 ? bitmapObjects[bitmapObjects.length - 1].id : null;
+            activeObjectId = isolatedObjectId ?? (bitmapObjects.length > 0 ? bitmapObjects[bitmapObjects.length - 1].id : null);
             if (activeObjectId !== null) selectedObjectIds.add(activeObjectId);
 
+            syncIsolationConsistency();
             buildTimelineTrack();
             renderObjectsUI();
             persistToLocalStorage();
@@ -2872,18 +3074,48 @@
 
         // ==================== MENU DE CONTEXTO (EXIBIÇÃO E AÇÕES) ====================
 
+        let contextMenuTargetObjId = null;
+
         function hideContextMenu() {
             contextMenu.classList.remove('open');
+            contextMenuTargetObjId = null;
         }
 
-        function openContextMenu(clientX, clientY) {
+        function openContextMenu(clientX, clientY, specificObjId = null) {
             syncSelectionConsistency();
+            const targetObj = specificObjId !== null
+                ? bitmapObjects.find(o => o.id === specificObjId) || null
+                : getActiveObject();
+            contextMenuTargetObjId = targetObj ? targetObj.id : null;
+
             const selected = getAllSelectedObjectsInLayerOrder();
             const count = selected.length;
             const hasSelection = count > 0;
             const hasMultipleLayers = bitmapObjects.length > 1;
+            const isIsoLocked = isolatedObjectId !== null;
 
-            if (!hasSelection) {
+            if (targetObj) {
+                const isThisIsolated = isolatedObjectId === targetObj.id;
+                ctxIsolate.disabled = false;
+                ctxIsolate.classList.toggle('isolate-active', isThisIsolated);
+                ctxIsolateLabel.textContent = isThisIsolated ? 'Sair do isolamento' : 'Isolar objeto';
+                ctxIsolateHint.textContent = isThisIsolated ? 'Liberar todos' : targetObj.name;
+            } else if (isIsoLocked) {
+                ctxIsolate.disabled = false;
+                ctxIsolate.classList.add('isolate-active');
+                ctxIsolateLabel.textContent = 'Sair do isolamento';
+                ctxIsolateHint.textContent = 'Liberar todos';
+            } else {
+                ctxIsolate.disabled = true;
+                ctxIsolate.classList.remove('isolate-active');
+                ctxIsolateLabel.textContent = 'Isolar objeto';
+                ctxIsolateHint.textContent = 'Selecione objeto';
+            }
+
+            if (isIsoLocked) {
+                const isoObj = getIsolatedObject();
+                ctxHeader.textContent = `Isolado: ${isoObj ? isoObj.name : 'Objeto'}`;
+            } else if (!hasSelection) {
                 ctxHeader.textContent = 'Nenhuma camada selecionada';
             } else if (count > 1) {
                 ctxHeader.textContent = `Grupo (${count} objetos selecionados)`;
@@ -2900,17 +3132,27 @@
             ctxBringToFront.disabled = !hasSelection || !hasMultipleLayers || !hasAnyAbove;
             ctxSendToBack.disabled = !hasSelection || !hasMultipleLayers || !hasAnyBelow;
 
-            const scopeText = count > 1 ? `Grupo (${count})` : 'Objeto';
+            const scopeText = count > 1 ? `Grupo (${count})` : 'Camada';
             ctxFlipHint.textContent = scopeText;
-            ctxDupHint.textContent = scopeText;
+            ctxClearHint.textContent = `Q${currentFrameIndex + 1}`;
+            ctxDupHint.textContent = count > 1 ? `Grupo (${count})` : 'Herda timeline';
             ctxDelHint.textContent = scopeText;
 
+            const canClearCurrentFrame = selected.some(obj => {
+                const ov = ensureBitmapOverrides(obj);
+                const hasOv = Boolean(ov[currentFrameIndex]);
+                const hasKf = Boolean(obj.keyframes[currentFrameIndex]);
+                const totalKfs = Object.keys(obj.keyframes).length;
+                return hasOv || (hasKf && totalKfs > 1);
+            });
+
             ctxFlipH.disabled = !hasSelection;
+            ctxClearFrame.disabled = !hasSelection || !canClearCurrentFrame;
             ctxDuplicate.disabled = !hasSelection;
             ctxDelete.disabled = !hasSelection;
 
-            contextMenu.style.left = `${Math.min(window.innerWidth - 260, Math.max(8, clientX))}px`;
-            contextMenu.style.top = `${Math.min(window.innerHeight - 280, Math.max(8, clientY))}px`;
+            contextMenu.style.left = `${Math.min(window.innerWidth - 270, Math.max(8, clientX))}px`;
+            contextMenu.style.top = `${Math.min(window.innerHeight - 360, Math.max(8, clientY))}px`;
             contextMenu.classList.add('open');
         }
 
@@ -2918,13 +3160,17 @@
             const btn = e.target.closest('.ctx-item');
             if (!btn || btn.disabled) return;
             const action = btn.dataset.action;
+            const targetId = contextMenuTargetObjId ?? isolatedObjectId ?? activeObjectId;
             hideContextMenu();
 
-            if (action === 'bringForward') bringForwardSelection();
+            if (action === 'isolate') {
+                if (targetId !== null && targetId !== undefined) toggleIsolateObject(targetId);
+            } else if (action === 'bringForward') bringForwardSelection();
             else if (action === 'sendBackward') sendBackwardSelection();
             else if (action === 'bringToFront') bringToFrontSelection();
             else if (action === 'sendToBack') sendToBackSelection();
             else if (action === 'flipH') flipHorizontalSelection();
+            else if (action === 'clearFrame') clearFrameForTargets(currentFrameIndex);
             else if (action === 'duplicate') duplicateSelection();
             else if (action === 'delete') deleteSelection();
         });
@@ -2947,23 +3193,28 @@
                     break;
                 }
             }
-            if (hitObj && !selectedObjectIds.has(hitObj.id)) {
-                selectSingleObject(hitObj.id);
-                buildTimelineTrack();
-                renderObjectsUI();
-                redraw();
+            if (hitObj) {
+                if (isolatedObjectId === null && !selectedObjectIds.has(hitObj.id)) {
+                    selectSingleObject(hitObj.id);
+                    buildTimelineTrack();
+                    renderObjectsUI();
+                    redraw();
+                }
+                openContextMenu(e.clientX, e.clientY, hitObj.id);
+            } else {
+                openContextMenu(e.clientX, e.clientY, isolatedObjectId);
             }
-            openContextMenu(e.clientX, e.clientY);
         });
 
         // ==================== UI LATERAL (OBJETOS E IMAGENS BASE) ====================
 
         function renderObjectsUI() {
             syncSelectionConsistency();
+            syncIsolationConsistency();
             objectsList.innerHTML = '';
 
             const groupCount = selectedObjectIds.size;
-            if (groupCount > 1) {
+            if (groupCount > 1 && isolatedObjectId === null) {
                 groupCountBadge.style.display = 'inline-block';
                 groupCountBadge.textContent = `${groupCount} no grupo`;
             } else {
@@ -2977,6 +3228,8 @@
 
             for (let i = bitmapObjects.length - 1; i >= 0; i--) {
                 const obj = bitmapObjects[i];
+                const isIsolated = isolatedObjectId === obj.id;
+                const isDimmedByIsolation = isolatedObjectId !== null && isolatedObjectId !== obj.id;
                 const isSelected = obj.id === activeObjectId;
                 const isInGroup = selectedObjectIds.has(obj.id);
                 const tr = getInterpolatedTransform(obj, currentFrameIndex);
@@ -2988,12 +3241,18 @@
                 const row = document.createElement('div');
                 row.className =
                     'row-item' +
-                    (isInGroup ? ' in-group' : '') +
-                    (isSelected ? ' active-obj' : '') +
+                    (isInGroup && !isIsolated ? ' in-group' : '') +
+                    (isSelected && !isIsolated ? ' active-obj' : '') +
+                    (isIsolated ? ' isolated-obj' : '') +
+                    (isDimmedByIsolation ? ' dimmed-obj' : '') +
                     (!obj.visible ? ' hidden-obj' : '');
 
                 row.addEventListener('click', (e) => {
                     if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
+                    if (isDimmedByIsolation) {
+                        showFeedback(`Objeto "${obj.name}" bloqueado enquanto outro objeto está isolado.`);
+                        return;
+                    }
                     if (e.shiftKey) {
                         toggleObjectInGroup(obj.id);
                     } else {
@@ -3007,13 +3266,13 @@
                 row.addEventListener('contextmenu', (e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    if (!selectedObjectIds.has(obj.id)) {
+                    if (isolatedObjectId === null && !selectedObjectIds.has(obj.id)) {
                         selectSingleObject(obj.id);
                         buildTimelineTrack();
                         renderObjectsUI();
                         redraw();
                     }
-                    openContextMenu(e.clientX, e.clientY);
+                    openContextMenu(e.clientX, e.clientY, obj.id);
                 });
 
                 const topRow = document.createElement('div');
@@ -3029,6 +3288,7 @@
                     ? `Variante do Quadro ${currentFrameIndex + 1} (duplo clique para editar)`
                     : 'Bitmap padrão (duplo clique para editar)';
                 thumb.addEventListener('dblclick', () => {
+                    if (isDimmedByIsolation) return;
                     selectSingleObject(obj.id);
                     openBitmapEditorModal(obj);
                 });
@@ -3037,13 +3297,19 @@
                 nameInput.type = 'text';
                 nameInput.className = 'label-input';
                 nameInput.value = obj.name;
+                nameInput.disabled = isDimmedByIsolation;
                 nameInput.addEventListener('change', (e) => {
                     recordHistory();
                     obj.name = e.target.value.trim() || `Objeto ${obj.id}`;
                     persistToLocalStorage();
                 });
 
-                if (isInGroup && groupCount > 1) {
+                if (isIsolated) {
+                    const isoBadge = document.createElement('span');
+                    isoBadge.className = 'badge badge-iso';
+                    isoBadge.textContent = 'ISOLADO';
+                    info.appendChild(isoBadge);
+                } else if (isInGroup && groupCount > 1) {
                     const grpBadge = document.createElement('span');
                     grpBadge.className = 'badge badge-grp';
                     grpBadge.textContent = 'GRUPO';
@@ -3075,6 +3341,7 @@
                 btnEditPx.className = 'btn-sm btn-purple';
                 btnEditPx.textContent = '✎';
                 btnEditPx.title = 'Editar pixels deste objeto no modal';
+                btnEditPx.disabled = isDimmedByIsolation;
                 btnEditPx.addEventListener('click', () => {
                     selectSingleObject(obj.id);
                     openBitmapEditorModal(obj);
@@ -3123,6 +3390,7 @@
                 const visCb = document.createElement('input');
                 visCb.type = 'checkbox';
                 visCb.checked = obj.visible;
+                visCb.disabled = isIsolated;
                 visCb.addEventListener('change', (e) => {
                     recordHistory();
                     obj.visible = e.target.checked;
@@ -3147,6 +3415,7 @@
                 opRange.max = '1';
                 opRange.step = '0.01';
                 opRange.value = tr.opacity ?? 1;
+                opRange.disabled = isDimmedByIsolation;
                 opRange.addEventListener('input', (e) => {
                     const val = parseFloat(e.target.value);
                     opLabel.textContent = `Opac: ${Math.round(val * 100)}%`;
@@ -3165,7 +3434,7 @@
                 row.appendChild(topRow);
                 row.appendChild(controls);
 
-                if (isSelected) {
+                if (isSelected && !isDimmedByIsolation) {
                     const propGrid = document.createElement('div');
                     propGrid.className = 'prop-grid';
 
@@ -3289,10 +3558,12 @@
                 return;
             }
 
+            const isIsoActive = isolatedObjectId !== null;
+
             baseImages.forEach((base) => {
                 const isSelected = base.id === activeBaseId;
                 const row = document.createElement('div');
-                row.className = 'row-item' + (isSelected ? ' active-obj' : '') + (!base.visible ? ' hidden-obj' : '');
+                row.className = 'row-item' + (isSelected ? ' active-obj' : '') + (isIsoActive ? ' dimmed-obj' : '') + (!base.visible ? ' hidden-obj' : '');
                 row.addEventListener('click', (e) => {
                     if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
                     activeBaseId = base.id;
@@ -3418,20 +3689,7 @@
             ];
             map.forEach(({ el, m }) => el.classList.toggle('active-btn', m === mode));
 
-            if (mode === 'transform') {
-                instructionText.textContent = 'Clique seleciona; Shift+Clique alterna no grupo; arraste em área vazia para selecionar em grupo. Botão direito abre o menu de camadas.';
-            } else if (mode === 'pivot') {
-                instructionText.textContent = 'Centro de Rotação: Clique ou arraste sobre o objeto para posicionar o eixo de rotação (pivô).';
-            } else if (mode === 'cropRect') {
-                instructionText.textContent = 'Recorte Retangular: Clique e arraste sobre a imagem base para extrair um novo objeto.';
-            } else if (mode === 'cropLasso') {
-                instructionText.textContent = 'Recorte Laço: Clique pontos contornando a peça. Duplo clique ou clique no ponto inicial para fechar.';
-            } else if (mode === 'moveBase') {
-                instructionText.textContent = 'Mover Base: Arraste a imagem base para reposicioná-la no palco.';
-            } else if (mode === 'pan') {
-                instructionText.textContent = 'Modo Pan: Arraste a tela ou use as Setas do teclado.';
-            }
-
+            setInstructionForCurrentMode();
             updateCursor();
             redraw();
         }
@@ -3441,9 +3699,11 @@
                 canvas.style.cursor = 'grabbing';
                 return;
             }
-            if (isSpacePressed || isCtrlPressed || editMode === 'pan' || editMode === 'moveBase') {
+            if (isSpacePressed || isCtrlPressed || editMode === 'pan' || (editMode === 'moveBase' && isolatedObjectId === null)) {
                 canvas.style.cursor = 'grab';
-            } else if (editMode === 'cropRect' || editMode === 'cropLasso' || editMode === 'pivot') {
+            } else if ((editMode === 'cropRect' || editMode === 'cropLasso') && isolatedObjectId === null) {
+                canvas.style.cursor = 'crosshair';
+            } else if (editMode === 'pivot') {
                 canvas.style.cursor = 'crosshair';
             } else {
                 canvas.style.cursor = 'default';
@@ -3457,7 +3717,7 @@
         modeMoveBase.addEventListener('click', () => setEditMode('moveBase'));
         modePan.addEventListener('click', () => setEditMode('pan'));
 
-        // ==================== RENDERIZAÇÃO NO CANVAS PRINCIPAL (INCLUINDO ONION SKIN) ====================
+        // ==================== RENDERIZAÇÃO NO CANVAS PRINCIPAL (INCLUINDO ONION SKIN E ISOLAMENTO) ====================
 
         function drawOnionSkinGhosts() {
             if (!onionSkinEnabled || cleanPreviewMode || isAnimating) return;
@@ -3480,13 +3740,13 @@
                     if (!bmp.img || !bmp.img.complete) return;
 
                     const tr = getInterpolatedTransform(obj, f);
-                    const baseAlpha = tr.opacity ?? 1;
+                    const dimMult = (isolatedObjectId !== null && obj.id !== isolatedObjectId) ? ISOLATED_DIM_FACTOR : 1;
+                    const baseAlpha = (tr.opacity ?? 1) * dimMult;
                     if (baseAlpha <= 0) return;
 
                     const ghostAlpha = Math.min(0.85, baseAlpha * onionSkinOpacity * falloff);
                     if (ghostAlpha <= 0.01) return;
 
-                    // Prepara silhueta tingida sutilmente (verde para anteriores, azul para posteriores)
                     onionTintCanvas.width = obj.width;
                     onionTintCanvas.height = obj.height;
                     onionTintCtx.clearRect(0, 0, obj.width, obj.height);
@@ -3509,8 +3769,9 @@
 
         function drawObjectSelectionOutline(obj, tr, isPrimaryActive) {
             const h = getGizmoHandles(obj, tr);
+            const isIso = isolatedObjectId === obj.id;
             ctx.save();
-            ctx.strokeStyle = isPrimaryActive ? '#007bff' : '#3b82f6';
+            ctx.strokeStyle = isIso ? '#d97706' : (isPrimaryActive ? '#007bff' : '#3b82f6');
             ctx.lineWidth = (isPrimaryActive ? 1.6 : 1.3) / zoomScale;
             if (!isPrimaryActive) ctx.setLineDash([4 / zoomScale, 3 / zoomScale]);
             ctx.beginPath();
@@ -3538,7 +3799,7 @@
                 ctx.stroke();
 
                 [h.tl, h.tr, h.br, h.bl].forEach(corner => {
-                    ctx.fillStyle = '#007bff';
+                    ctx.fillStyle = isIso ? '#d97706' : '#007bff';
                     ctx.fillRect(corner.x - hr, corner.y - hr, hr * 2, hr * 2);
                     ctx.strokeRect(corner.x - hr, corner.y - hr, hr * 2, hr * 2);
                 });
@@ -3629,13 +3890,16 @@
             ctx.lineWidth = 1 / zoomScale;
             ctx.strokeRect(0, 0, canvas.width, canvas.height);
 
+            const hasIsolation = isolatedObjectId !== null;
+            const baseDimMult = hasIsolation ? ISOLATED_DIM_FACTOR : 1;
+
             if (!cleanPreviewMode) {
                 baseImages.forEach((base) => {
                     if (!base.visible || base.opacity <= 0) return;
                     ctx.save();
-                    ctx.globalAlpha = base.opacity;
+                    ctx.globalAlpha = Math.max(0, base.opacity * baseDimMult);
                     ctx.drawImage(base.canvas, base.x, base.y);
-                    if (base.id === activeBaseId && (editMode === 'cropRect' || editMode === 'cropLasso' || editMode === 'moveBase')) {
+                    if (!hasIsolation && base.id === activeBaseId && (editMode === 'cropRect' || editMode === 'cropLasso' || editMode === 'moveBase')) {
                         ctx.strokeStyle = '#0f766e';
                         ctx.setLineDash([5 / zoomScale, 4 / zoomScale]);
                         ctx.lineWidth = 1.5 / zoomScale;
@@ -3645,7 +3909,6 @@
                 });
             }
 
-            // Desenha fantasmas do Onion Skin abaixo dos objetos do quadro atual
             drawOnionSkinGhosts();
 
             bitmapObjects.forEach((obj) => {
@@ -3654,7 +3917,8 @@
                 if (!bmp.img || !bmp.img.complete) return;
 
                 const tr = getInterpolatedTransform(obj, currentFrameIndex);
-                const alpha = tr.opacity ?? 1;
+                const objDimMult = (hasIsolation && obj.id !== isolatedObjectId) ? ISOLATED_DIM_FACTOR : 1;
+                const alpha = (tr.opacity ?? 1) * objDimMult;
                 if (alpha <= 0) return;
 
                 ctx.save();
@@ -3669,7 +3933,7 @@
             if (!isAnimating) {
                 const groupObjs = getSelectedObjectsInLayerOrder();
 
-                if (groupObjs.length > 1 && editMode === 'transform') {
+                if (groupObjs.length > 1 && editMode === 'transform' && !hasIsolation) {
                     groupObjs.forEach(obj => {
                         const tr = getInterpolatedTransform(obj, currentFrameIndex);
                         drawObjectSelectionOutline(obj, tr, obj.id === activeObjectId);
@@ -3765,6 +4029,64 @@
             }
 
             if (isAnimating || e.button !== 0) return;
+
+            const isoObj = getIsolatedObject();
+            if (isoObj) {
+                if (editMode === 'pivot') {
+                    recordHistory();
+                    const tr = getInterpolatedTransform(isoObj, currentFrameIndex);
+                    const { lx, ly } = worldToObjectLocal(x, y, isoObj, tr);
+                    moveObjectPivotPreservingPosition(isoObj, isoObj.pivotX + lx, isoObj.pivotY + ly);
+                    dragState = { type: 'pivot', obj: isoObj };
+                    buildTimelineTrack();
+                    renderObjectsUI();
+                    redraw();
+                    return;
+                }
+
+                const handle = hitTestGizmo(isoObj, x, y);
+                if (handle) {
+                    recordHistory();
+                    if (handle === 'pivot') {
+                        dragState = { type: 'pivot', obj: isoObj };
+                        updateCursor();
+                        return;
+                    }
+                    const tr = getInterpolatedTransform(isoObj, currentFrameIndex);
+                    dragState = {
+                        type: handle,
+                        obj: isoObj,
+                        startX: x,
+                        startY: y,
+                        initTr: { ...tr },
+                        startDist: Math.max(1, Math.hypot(x - tr.x, y - tr.y)),
+                        startAngle: Math.atan2(y - tr.y, x - tr.x)
+                    };
+                    updateCursor();
+                    return;
+                }
+
+                if (hitTestObject(isoObj, x, y)) {
+                    selectSingleObject(isoObj.id);
+                    const tr = getInterpolatedTransform(isoObj, currentFrameIndex);
+                    recordHistory();
+                    dragState = {
+                        type: 'moveObj',
+                        obj: isoObj,
+                        lastX: x,
+                        lastY: y,
+                        curX: tr.x,
+                        curY: tr.y
+                    };
+                    buildTimelineTrack();
+                    renderObjectsUI();
+                    updateCursor();
+                    redraw();
+                } else {
+                    showFeedback(`Apenas "${isoObj.name}" pode ser manipulado enquanto estiver isolado.`);
+                }
+                return;
+            }
 
             if (editMode === 'moveBase') {
                 const base = getActiveBaseImage();
@@ -3960,6 +4282,10 @@
                     }
                 }
                 if (hitObj) {
+                    if (isolatedObjectId !== null && hitObj.id !== isolatedObjectId) {
+                        showFeedback(`Apenas o objeto isolado pode ser editado.`);
+                        return;
+                    }
                     selectSingleObject(hitObj.id);
                     buildTimelineTrack();
                     renderObjectsUI();
@@ -4882,12 +5208,14 @@
             bitmapObjects = [];
             activeObjectId = null;
             selectedObjectIds.clear();
+            isolatedObjectId = null;
             currentFrameIndex = 0;
             totalFrames = 25;
             timelineCapacity = 30;
             onionSkinStartFrame = 0;
             onionSkinEndFrame = 4;
             localStorage.removeItem(STORAGE_KEY);
+            syncIsolationConsistency();
             buildTimelineTrack();
             renderObjectsUI();
             renderBaseImagesUI();
@@ -4899,6 +5227,7 @@
             const loaded = await loadFromLocalStorage();
             if (!loaded) {
                 updateOnionSkinButtonUI();
+                syncIsolationConsistency();
                 buildTimelineTrack();
                 renderObjectsUI();
                 renderBaseImagesUI();
